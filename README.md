@@ -1,10 +1,10 @@
 # Micah’s Homepage
 
-A static site inside a working Windows-style Paint window. Unzip the project first. Open **dist/index.html** to view the included build, or use the steps below to rebuild it after editing. The site uses relative links and includes its images, icons and scripts.
+A static site inside a working Windows-style Paint window. Open **index.html** to preview the same homepage served at [micah-li.github.io](https://micah-li.github.io/).
 
 ## Edit the site
 
-Edit the About page in `content/about.html`. Run `node build.mjs` from the project folder to update `dist/index.html`. Each build replaces everything inside `dist/`.
+Edit the About page in `content/about.html`. Run `node build.mjs` from the project folder to update the generated HTML at the repository root and rebuild the portable copy in `dist/`.
 
 | What you want to change | Where to edit |
 | --- | --- |
@@ -63,14 +63,10 @@ The optional `content/gallery/captions.json` maps exact filenames to captions. O
 
 ## Build and publish
 
-1. Run `node build.mjs` in this folder with Node.js 22 or newer. There is no install step. The command regenerates `dist/`, so make edits in the source folders.
-2. To preview locally, open `dist/index.html`. For a web server, run `python3 -m http.server 8000 --directory dist` and visit [localhost](http://localhost:8000/).
-3. Put the contents of this folder at the root of a GitHub repository on the `main` branch. Include the hidden `.github/workflows/pages.yml` file. The generated `dist/` directory is ignored by Git.
-4. In **Settings → Pages**, choose **GitHub Actions** as the source. Push to `main` or run **Publish to GitHub Pages** in the Actions tab. Each subsequent push rebuilds the site.
-
-Alternatively, upload just the files **inside** `dist/` to a branch configured for static Pages hosting. Rebuild before each upload if you choose this method.
-
-To check a change, run `node test.mjs`. It tests the shared header, local links, Markdown conversion, pagination, and galleries with and without captions in a temporary folder.
+1. Run `node build.mjs` with Node.js 22 or newer. There is no install step. Run `node test.mjs` to check the site and links in both builds.
+2. Open `index.html` locally, or run `python3 -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://localhost:8000/).
+3. In GitHub Desktop, commit the source changes and the regenerated pages together, then push to `main`. Keep unpublished drafts out of Git. Files committed to this public repository can be read even if the blog omits them.
+4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `.nojekyll` at the root. The Actions check verifies the committed pages match a fresh build. The portable `dist/` copy stays local.
 
 ## Draw
 

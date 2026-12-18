@@ -15,8 +15,12 @@ function mathSections(html) {
 }
 function build(){
   execFileSync(process.execPath,['build.mjs'],{cwd:dir,stdio:'inherit'})
+  assert(existsSync(join(dir,'.nojekyll')))
+  assert.match(readFileSync(join(dir,'index.html'),'utf8'),/<body data-page="index">/)
   for(const file of readdirSync(join(dir,'dist')).filter(f=>f.endsWith('.html'))){
     const html=read(file)
+    const published=readFileSync(join(dir,file),'utf8')
+    assert.match(published,/<main>/,file)
     assert.match(html,/<main>/)
     assert.match(html,/<\/main>\s*<svg id="page-erasures"[^>]*><\/svg>\s*<canvas id="ink"/,file)
     assert.match(html,/<button [^>]*id="restore-site"[^>]* hidden>\[restore me!!\]<\/button>/,file)
@@ -33,10 +37,12 @@ function build(){
     assert.equal(html.includes('src="assets/mobius.js"'),active==='index',file)
     assert.equal(html.includes('class="mobius"'),active==='index',file)
     assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map(m=>m[1]),[active+'.html'],file)
-    for(const [,href] of html.matchAll(/(?:href|src)="([^"]+)"/g)){
-      if(/^(#|\w+:)/.test(href)) continue
-      const to=decodeURIComponent(href.split(/[?#]/)[0].replaceAll('&amp;','&'))
-      assert(!to.startsWith('/')&&existsSync(join(dir,'dist',to)),file+' has a missing or absolute link to '+href)
+    for(const [root,page] of [['dist',html],['.',published]]){
+      for(const [,href] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
+        if(/^(#|\w+:)/.test(href)) continue
+        const to=decodeURIComponent(href.split(/[?#]/)[0].replaceAll('&amp;','&'))
+        assert(!to.startsWith('/')&&existsSync(join(dir,root,to)),root+'/'+file+' has a missing or absolute link to '+href)
+      }
     }
   }
 }
@@ -120,10 +126,13 @@ $$x^2$$`)
   assert.match(read('misc-2.html'),/alt="An image"/)
   assert.doesNotMatch(read('misc-2.html'),/<figcaption>/)
   rmSync(join(gallery,'captions.json'))
+  rmSync(join(gallery,'10 sample.svg'))
   writeFileSync(join(postsDir,'diary.md'),'---\ndraft: true\n---\n# Hidden diary entry')
   build()
   assert.doesNotMatch(read('blog.html'),/math-diary\.html|Hidden diary entry/)
   assert(!existsSync(join(dir,'dist/math-diary.html')))
+  assert(!existsSync(join(dir,'math-diary.html')))
+  assert(!existsSync(join(dir,'misc-2.html')))
   assert.doesNotMatch(read('misc.html'),/<figcaption>/)
   console.log('Build, links, CV, Mathematics PDFs, Markdown, math rendering and gallery tests passed.')
 }finally {

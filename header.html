@@ -1,0 +1,23 @@
+<header class="titlebar">
+  <img src="assets/icons/paint.svg" alt="" width="24" height="24">
+  <strong>micah li - Paint</strong>
+  <button class="raised min" title="Minimize" aria-label="Minimize"></button>
+  <button class="raised max" title="Maximize canvas" aria-label="Maximize canvas"></button>
+  <button class="raised close" title="Close Paint" aria-label="Close Paint"></button>
+</header>
+<nav aria-label="Site and Paint menus">
+  {{nav}}
+  <a href="cv.pdf" target="_blank" rel="noopener"><u>C</u>V</a>
+  <div class="dropdown">
+    <button id="edit" class="menu-trigger" aria-controls="actions" aria-expanded="false"><u>E</u>dit</button>
+    <div class="popup raised" id="actions" hidden>
+      <button id="undo"><u>U</u>ndo <span>Ctrl+Z</span></button>
+      <button id="redo"><u>R</u>edo <span>Ctrl+Y</span></button>
+      <hr>
+      <button id="clear"><u>C</u>lear drawing</button>
+      <button id="save" title="Save drawing as PNG"><u>S</u>ave drawing…</button>
+      <hr>
+      <a href="paint.html"{{paintCurrent}}><u>B</u>lank canvas</a>
+    </div>
+  </div>
+</nav>

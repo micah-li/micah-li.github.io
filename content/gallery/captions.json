@@ -1,0 +1,11 @@
+{
+  "01-torus.svg": "A torus of revolution",
+  "02-disk.svg": "An ideal triangulation of the Poincaré disk",
+  "03-trefoil.svg": "A trefoil knot",
+  "04-augmented-icosahedron.svg": "Pyramids on an icosahedron",
+  "05-hypotrochoid.svg": "Two hypotrochoids",
+  "06-mobius.svg": "A Möbius strip",
+  "07-tree.svg": "A Pythagoras tree",
+  "08-catenoid.svg": "A catenoid",
+  "09-packing.svg": "An Apollonian circle packing"
+}

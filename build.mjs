@@ -1,0 +1,146 @@
+// Build from any directory with "node build.mjs". Only dist/ is deployed.
+import {readFileSync, writeFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync} from 'node:fs'
+import {marked} from './vendor/marked.mjs'
+import katex from './vendor/katex.min.cjs'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+
+const site = "Micah’s Homepage"
+const pages = {index:'About', research:'Research', blog:'Blog', misc:'Misc.'}
+const read = path => readFileSync(path, 'utf8')
+const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const files = (dir,pattern) => readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile() && !f.name.startsWith('.') && pattern.test(f.name)).map(f=>f.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
+const pretty = name => name.replace(/\.[^.]+$/,'').replace(/[-_]/g,' ')
+// Include the shared header once, then fill in the active links for each page.
+const header = read('header.html').trimEnd().replaceAll('\n', '\n    ')
+const layout = read('layout.html').replace('{{header}}', () => header)
+const out = 'dist/'
+rmSync(out,{recursive:true,force:true})
+mkdirSync(out)
+cpSync('assets',out+'assets',{recursive:true})
+cpSync('content/micah-prof.jpg',out+'micah-prof.jpg')
+cpSync('content/micah-photo.jpg',out+'micah-photo.jpg')
+cpSync('content/cv.pdf',out+'cv.pdf')
+writeFileSync(out+'.nojekyll','')
+function page(file, active, content, title=pages[active], description='') {
+  const nav = Object.entries(pages).map(([id,label])=>
+    `<a href="${id}.html"${id===active?' aria-current="page"':''}><u>${label[0]}</u>${label.slice(1)}</a>`).join('\n      ')
+  const pageHead = [
+    description && `<meta name="description" content="${escape(description)}">`,
+    content.includes('class="katex"') && '<link rel="stylesheet" href="assets/katex/katex.min.css">',
+    active==='index' && '<script defer src="assets/mobius.js"></script>'
+  ].filter(Boolean).join('\n  ')
+  const fields = {site:escape(site),title:escape(title),page:active,nav,content,pageHead,paintCurrent:active==='paint'?' aria-current="page"':''}
+  writeFileSync(out+file+'.html',layout.replace(/\{\{(\w+)\}\}/g,(_,key)=>fields[key]))
+}
+page('index','index',read('content/about.html'))
+page('research','research',read('content/research.html'))
+page('paint','paint','','Blank canvas')
+
+// Tokenize TeX before Markdown can interpret its subscripts, stars or backslashes.
+marked.use({extensions:[{
+  name:'math', level:'inline',
+  start(src) { return src.indexOf('$') },
+  tokenizer(src) {
+    const match=/^(\${1,2})((?:\\[\s\S]|[^$\\])+?)\1/.exec(src)
+    if(!match) return
+    const text=match[2].trim()
+    const displayMode=match[1]==='$$' || text.startsWith('\\begin{align')
+    return {type:'math',raw:match[0],text,displayMode}
+  },
+  renderer({text,displayMode}) {
+    return katex.renderToString(text,{displayMode})
+  }
+}]})
+
+// Posts use simple, single-line metadata fields.
+function readPost(dir,name) {
+  const source=read(dir+'/'+name).trim().replaceAll('\r\n','\n')
+  const front=source.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)
+  const meta={}
+  if(front) {
+    for(const [,key,value] of front[1].matchAll(/^(title|date|excerpt|section|draft):[ \t]*(.*)$/gm)) {
+      meta[key]=value.trim().replace(/^(["'])(.*)\1$/,'$2')
+    }
+  }
+  if(meta.draft?.toLowerCase()==='true') return null
+  const md=source.slice(front?.[0].length || 0).trim()
+  const heading=md.match(/^# +([^\n]+)/)
+  const title=meta.title || heading?.[1].trim() || pretty(name)
+  const date=meta.date || name.match(/^\d{4}-\d{2}-\d{2}/)?.[0] || ''
+  return {name,title,date,excerpt:meta.excerpt,section:meta.section,md,heading}
+}
+
+const longDate=new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'UTC'})
+function posts(category) {
+  const dir='content/posts/'+category
+  if(!existsSync(dir)) return []
+  const entries=files(dir,/\.md$/i).reverse().map(name=>readPost(dir,name)).filter(Boolean)
+  entries.sort((a,b)=>b.date.localeCompare(a.date))
+  return entries.map(({name,title,date,excerpt,section,md,heading})=>{
+    const file=category+'-'+name.slice(0,-3)
+    const formatted=date && longDate.format(new Date(date))
+    const datedTitle=formatted && title.replace(/(\d)(st|nd|rd|th)\b/g,'$1')===formatted
+    const stamp=formatted && !datedTitle ? `<time datetime="${escape(date)}">${formatted}</time>` : ''
+    const top=`<div class="post-meta"><a href="blog.html">Back to Blog</a>${stamp}</div>`
+    const body=(heading?'':'<h1>'+escape(title)+'</h1>')+marked.parse(md)
+    page(file,'blog',`<article>${top}${body}</article>`,title,excerpt)
+    const html=`<li><a href="${encodeURIComponent(file)}.html">${escape(title)}</a></li>`
+    return {name,section,html}
+  })
+}
+const pdfDir='content/pdfs/'
+const titles=existsSync(pdfDir+'titles.json')?JSON.parse(read(pdfDir+'titles.json')):{}
+const documents=existsSync(pdfDir)?files(pdfDir,/\.pdf$/i):[]
+for(const name of documents) cpSync(pdfDir+name,out+'pdfs/'+name)
+const pdfs=documents.filter(name=>titles[name]?.blog!==false)
+  .map(name=>{
+    const info=titles[name]
+    const title=typeof info==='string'?info:info?.title || pretty(name)
+    return {name,title,section:info?.section || 'Geometry'}
+  })
+  .sort((a,b)=>a.title.localeCompare(b.title,'en',{numeric:true}))
+  .map(({name,title,section})=>{
+    const html=`<li><a href="pdfs/${encodeURIComponent(name)}" target="_blank" rel="noopener">${escape(title)}</a> (PDF)</li>`
+    return {name,section,html}
+  })
+function blogSection(heading,items,collapsible=false) {
+  if(!items.length) return ''
+  const list=`<ul>${items.map(item=>item.html).join('\n')}</ul>`
+  if(collapsible) return `<details open><summary><h3>${heading}</h3></summary>${list}</details>`
+  return `<h2>${heading}</h2>${list}`
+}
+const mathSections=new Map([['Algebra',[]],['Analysis',[]],['Geometry',[]],['Topology',[]],['Daily Diary',[]]])
+for(const item of [...posts('math'),...pdfs]) {
+  const section=item.section || 'Daily Diary'
+  if(!mathSections.has(section)) throw new Error(`Unknown math section "${section}" in ${item.name}`)
+  mathSections.get(section).push(item)
+}
+const math=[...mathSections].map(([heading,items])=>blogSection(heading,items,true)).join('\n').trim()
+page('blog','blog','<h1>Blog</h1>'+
+  (math ? `<section class="math-topics"><h2>Mathematics</h2>${math}</section>` : '')+
+  blogSection('Not math',posts('other')))
+
+const dir = 'content/gallery/'
+const captions = existsSync(dir+'captions.json')?JSON.parse(read(dir+'captions.json')):{}
+const pictures = existsSync(dir)?files(dir,/\.(jpe?g|png|gif|webp|svg|avif)$/i):[]
+const count = Math.max(1,Math.ceil(pictures.length/9))
+const gallery = n => n===0?'misc':'misc-'+(n+1)
+for(let n=0;n<count;n++){
+  const items=pictures.slice(9*n,9*n+9).map(name=>{
+    cpSync(dir+name,out+'gallery/'+name)
+    const url='gallery/'+encodeURIComponent(name)
+    const info=captions[name]||''
+    const caption=typeof info==='string'?info:info.caption
+    const alt=info.alt || caption || pretty(name)
+    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}" width="480" height="360"></a>${caption?'<figcaption>'+escape(caption)+'</figcaption>':''}</figure>`
+  })
+  const pager=count>1?`<p class="pages">${Array.from({length:count},(_,i)=>i===n?`<strong>${i+1}</strong>`:`<a href="${gallery(i)}.html">${i+1}</a>`).join(' ')}</p>`:''
+  page(gallery(n),'misc',`<h1>Misc.</h1>${pager}<div class="gallery">${items.join('\n')}</div>
+    <dialog id="lightbox">
+      <div class="titlebar"><strong>Misc.</strong><button class="raised close" aria-label="Close image"></button></div>
+      <img alt="">
+      <div class="viewer"><button class="raised" id="previous">Previous</button><span></span><button class="raised" id="next">Next</button></div>
+    </dialog>`)
+}
+console.log('Built '+files(out,/\.html$/).length+' pages, '+pictures.length+' gallery images, '+pdfs.length+' blog PDFs and the CV in dist/.')

@@ -2,6 +2,20 @@
 (() => {
   const $ = selector => document.querySelector(selector)
   const app = $('#window'), desktop = $('#desktop'), viewport = $('#viewport'), paper = $('#paper')
+  // Keep normal PDF URLs for downloads, modified clicks, file previews and no-JS browsers.
+  if (location.protocol==='https:' || location.protocol==='http:') {
+    document.addEventListener('click',e=>{
+      const link=e.target.closest('a[href]')
+      if(!link || link.hasAttribute('download') || link.hasAttribute('data-original') ||
+        e.defaultPrevented || e.button!==0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+        link.origin!==location.origin || !/\.pdf$/i.test(link.pathname)) return
+      const target=new URL('pdf.html',location.href)
+      target.searchParams.set('file',decodeURIComponent(link.pathname.split('/').pop()))
+      if(/^#page=\d+$/.test(link.hash)) target.hash=link.hash
+      e.preventDefault()
+      location.assign(target)
+    })
+  }
   const full = $('.max'), minimized = $('.min'), exit = $('.close')
   function showDesktop(close) {
     desktop.hidden = false
@@ -108,6 +122,7 @@
   function updateTracks(){ tracks.forEach(fn=>fn()) }
   function fitPaper(){
     if(!viewport.clientWidth) return
+    if(document.body.dataset.page==='pdf') return updateTracks()
     const blank=document.body.dataset.page==='paint'
     const width=viewport.clientWidth,height=viewport.clientHeight
     paper.style.width = (blank?Math.max(width,1664):width)+'px'

@@ -2,10 +2,12 @@
 // The page below remains ordinary HTML. No visitor's drawing leaves their browser.
 (() => {
   const $ = id => document.getElementById(id)
-  const canvas = $('ink'), ctx = canvas.getContext('2d',{willReadFrequently:true})
+  let canvas = $('ink'), ctx = canvas.getContext('2d',{willReadFrequently:true})
   const paper = $('paper'), viewport = $('viewport'), typing = $('typing')
   const blank = document.body.dataset.page==='paint'
-  const pageMarks = $('page-erasures'), windowMarks = $('window-erasures'), revive = $('restore-site')
+  const pdf = document.body.dataset.page==='pdf'
+  let pageMarks = $('page-erasures')
+  const windowMarks = $('window-erasures'), revive = $('restore-site')
   const tools = {
     lasso:['Free-form select','Trace around ink, then drag it to move it.'],
     select:['Select','Drag around ink, then move it or press Delete.'],
@@ -34,7 +36,10 @@
   const touch = matchMedia('(pointer: coarse)').matches
   let showSizes=false, tool='pencil', foreground='#000000', background='#ffffff', solid=false
   let scale=1, drawTouch=!touch, drag=null, selection=null, curve=null, vertices=[], timer
-  let history=[], at=-1, ready=false, erasures=[]
+  // A PDF sheet owns its ink and eraser mask. Undo follows the order of strokes
+  // across sheets without allocating drawing canvases for untouched pages.
+  const sheets=new Map(), past=[], future=[]
+  let surface={ink:null,erasures:[]}, ready=false, erasures=surface.erasures
   const key='paint.v1:'+location.pathname.replace(/\/index\.html$/,'/')
   const W=()=>canvas.width, H=()=>canvas.height
   function button(parent,name,fn) {
@@ -80,7 +85,12 @@
     for(const b of $('toolbox').children) b.setAttribute('aria-pressed',drawTouch && b.dataset.tool===id)
     paper.classList.toggle('erasing',id==='eraser' && drawTouch)
     paper.style.cursor=({pencil:'url(assets/icons/pencil.svg) 6 21, crosshair',eraser:'url(assets/icons/eraser.svg) 2 15, crosshair',pick:'url(assets/icons/pick.svg) 2 21, crosshair',brush:'url(assets/icons/brush.svg) 6 21, crosshair',zoom:'zoom-in',text:'text'})[tool]||'crosshair'
-    paper.style.touchAction=drawTouch?'none':'auto'
+    if(pdf){
+      paper.style.setProperty('--sheet-touch',drawTouch?'none':'auto')
+      paper.classList.toggle('reading',!drawTouch)
+      $('pdf-select').setAttribute('aria-pressed',!drawTouch)
+      if(drawTouch) window.getSelection()?.removeAllRanges()
+    }else paper.style.touchAction=drawTouch?'none':'auto'
     options()
   }
   function colors(){
@@ -95,6 +105,7 @@
     b.oncontextmenu=e=>{e.preventDefault();background='#'+hex;colors()}
   })
   function zoom(next,p){
+    if(pdf) return window.pdfViewer?.zoom(next,p && {sheet:surface.sheet,...p})
     const x=p?.x??(viewport.scrollLeft+viewport.clientWidth/2)/scale
     const y=p?.y??(viewport.scrollTop+viewport.clientHeight/2)/scale
     scale=next
@@ -107,7 +118,13 @@
     paper.dispatchEvent(new Event('zoomchange'))
     options()
   }
-  $('scale').onclick=()=>zoom(scale===4?1:scale*2)
+  $('scale').onclick=()=>pdf ? window.pdfViewer?.step(1) : zoom(scale===4?1:scale*2)
+  if(pdf) paper.addEventListener('zoomchange',e=>{
+    scale=e.detail
+    $('scale').title='Change zoom ('+Math.round(scale*100)+'%)'
+    $('scale').setAttribute('aria-label',$('scale').title)
+    if(tool==='zoom') options()
+  })
 
   // Erase the site visually, keeping the actual HTML and the saved drawing separate.
   // Paper strokes scroll and zoom with the page. The rest stay on the window frame.
@@ -129,6 +146,15 @@
     line.points.appendItem(point)
   }
   function eraseSite(points){
+    if(pdf){
+      if(!drag.line){
+        drag.line=eraserLine(pageMarks,widths.eraser)
+        erasures=[...erasures,{page:drag.line}]
+        revive.hidden=false
+      }
+      for(const p of points) addPoint(drag.line,p.x,p.y)
+      return
+    }
     if(!drag.mark){
       // Crossing the frame must not erase the article hidden above or below it.
       const x=viewport.scrollLeft/scale,y=viewport.scrollTop/scale
@@ -158,12 +184,18 @@
     if(erasures===marks) return
     erasures=marks
     pageMarks.replaceChildren(...marks.map(mark=>mark.page))
-    windowMarks.replaceChildren(...marks.map(mark=>mark.frame))
-    revive.hidden=!marks.length
+    if(!pdf) windowMarks.replaceChildren(...marks.map(mark=>mark.frame))
+    revive.hidden=!marks.length && ![...sheets.values()].some(s=>s!==surface && s.erasures.length)
   }
   function resetSite(){
     showErasures([])
-    for(const state of history) state.erasures=erasures
+    surface.erasures=erasures
+    for(const s of sheets.values()){
+      s.marks.replaceChildren()
+      s.erasures=erasures
+    }
+    for(const state of [...past,...future]) state.erasures=erasures
+    revive.hidden=true
   }
   revive.onclick=()=>{
     drawTouch=!touch
@@ -174,6 +206,30 @@
   }
 
   // Store a bounded stack of bitmap checkpoints for fast rubber-band previews.
+  function activate(sheet){
+    if(sheet===surface.sheet) return
+    finish()
+    if(!sheets.has(sheet)){
+      const ink=document.createElement('canvas')
+      ink.className='pdf-ink'
+      ink.width=sheet.offsetWidth
+      ink.height=sheet.offsetHeight
+      const marks=document.createElementNS(pageMarks.namespaceURI,'svg')
+      marks.setAttribute('class','erasures')
+      marks.setAttribute('viewBox',`0 0 ${ink.width} ${ink.height}`)
+      marks.setAttribute('preserveAspectRatio','none')
+      marks.setAttribute('aria-hidden','true')
+      sheet.append(marks,ink)
+      sheets.set(sheet,{sheet,canvas:ink,marks,ink:null,erasures:[]})
+    }
+    surface=sheets.get(sheet)
+    canvas=surface.canvas
+    ctx=canvas.getContext('2d',{willReadFrequently:true})
+    pageMarks=surface.marks
+    erasures=surface.erasures
+    sheet.append(typing)
+    ready=true
+  }
   function snapshot(){
     const layer=document.createElement('canvas')
     layer.width=W(); layer.height=H()
@@ -181,15 +237,19 @@
     return layer
   }
   function buttons(){
-    $('undo').disabled=at<=0
-    $('redo').disabled=at>=history.length-1
+    $('undo').disabled=!past.length
+    $('redo').disabled=!future.length
+  }
+  function checkpoint(){
+    return {surface,ink:surface.ink,erasures:surface.erasures}
   }
   function commit(ink=snapshot()){
-    history.length=at+1
-    history.push({ink,erasures})
+    past.push(checkpoint())
+    future.length=0
+    surface.ink=ink
+    surface.erasures=erasures
     const limit=Math.min(24,Math.max(3,Math.floor(16000000/(W()*H()))))
-    if(history.length>limit) history.splice(0,history.length-limit)
-    at=history.length-1
+    if(past.length>limit) past.splice(0,past.length-limit)
     buttons()
   }
   function fitLayer(layer){
@@ -200,20 +260,41 @@
   }
   function restore(){
     ctx.clearRect(0,0,W(),H())
-    fitLayer(history[at].ink)
-    showErasures(history[at].erasures)
+    fitLayer(surface.ink)
+    showErasures(surface.erasures)
   }
   function travel(delta){
     finish(true)
-    at=Math.max(0,Math.min(at+delta,history.length-1))
+    const step=(delta<0?past:future).pop()
+    if(!step) return
+    if(pdf){
+      activate(step.surface.sheet)
+      const rect=surface.sheet.getBoundingClientRect(), view=viewport.getBoundingClientRect()
+      if(rect.bottom<=view.top || rect.top>=view.bottom) surface.sheet.scrollIntoView({block:'start'})
+    }
+    const reverse=delta<0?future:past
+    reverse.push(checkpoint())
+    surface.ink=step.ink
+    surface.erasures=step.erasures
     restore()
     buttons()
   }
   $('undo').onclick=()=>travel(-1)
   $('redo').onclick=()=>travel(1)
-  $('clear').onclick=()=>{finish(true);ctx.clearRect(0,0,W(),H());showErasures([]);commit(null)}
+  $('clear').onclick=()=>{
+    if(pdf){
+      const sheet=window.pdfViewer?.currentSheet()
+      if(!sheets.has(sheet)) return
+      activate(sheet)
+    }
+    finish(true)
+    ctx.clearRect(0,0,W(),H())
+    showErasures([])
+    commit(null)
+  }
   $('save').onclick=()=>{
     finish()
+    if(pdf) return window.pdfViewer?.save()
     const layer=snapshot(), c=layer.getContext('2d')
     c.globalCompositeOperation='destination-over'
     c.fillStyle='white'; c.fillRect(0,0,W(),H())
@@ -229,8 +310,6 @@
     canvas.width=w;canvas.height=h
     if(ready) return restore()
     // A transparent starting layer needs no bitmap, even after resizing.
-    history=[{ink:null,erasures}]
-    at=0
     ready=true
     buttons()
     try {
@@ -238,7 +317,7 @@
       if(saved){
         const img=new Image()
         img.onload=()=>{
-          if(history.length!==1||drag) return
+          if(past.length||future.length||drag) return
           ctx.clearRect(0,0,W(),H());fitLayer(img);commit()
         }
         img.src=saved
@@ -246,10 +325,11 @@
     } catch {}
   }
   window.addEventListener('pagehide',()=>{
+    if(pdf) return
     finish()
     resetSite()
     try{
-      if(!history[at].ink) sessionStorage.removeItem(key)
+      if(!surface.ink) sessionStorage.removeItem(key)
       else sessionStorage.setItem(key,canvas.toDataURL())
     }catch{}
   })
@@ -427,7 +507,10 @@
     const p=coords(e), color=e.button===2?background:foreground
     if(tool==='fill') return fill(p,color)
     if(tool==='pick') return pick(p,e)
-    if(tool==='zoom') return zoom(e.button===2?Math.max(1,scale/2):scale===4?1:scale*2,p)
+    if(tool==='zoom'){
+      if(pdf) return window.pdfViewer.step(e.button===2?-1:1,{sheet:surface.sheet,...p})
+      return zoom(e.button===2?Math.max(1,scale/2):scale===4?1:scale*2,p)
+    }
     if(tool==='text'){
       Object.assign(typing.style,{left:Math.min(p.x,W()-90)+'px',top:Math.min(p.y,H()-50)+'px',fontSize:widths.text+'px',color,width:Math.max(85,Math.min(360,W()-p.x-8))+'px'})
       typing.hidden=false
@@ -458,7 +541,7 @@
       const samples=e.getCoalescedEvents?.()||[]
       const points=[last,...samples.map(coords),p]
       if(tool==='eraser' && !blank) eraseSite(points)
-      if(tool!=='eraser' || history[at].ink) stroke(color,widths[tool],points,tool==='eraser')
+      if(tool!=='eraser' || surface.ink) stroke(color,widths[tool],points,tool==='eraser')
     }else if(tool==='spray') spray()
     else {
       restore()
@@ -466,7 +549,7 @@
         cut()
         ctx.save()
         ctx.translate(p.x-start.x,p.y-start.y)
-        ctx.clip(selection);fitLayer(history[at].ink)
+        ctx.clip(selection);fitLayer(surface.ink)
         ctx.restore()
       }else if(tool==='select'||tool==='lasso'){
         drag.points.push(p)
@@ -478,6 +561,12 @@
   // Wait for a drag before drawing on the portrait so a simple click flips it.
   let portraitPress=null
   paper.onpointerdown=e=>{
+    if(pdf){
+      const sheet=e.target.closest('.pdf-sheet')
+      if(!sheet || e.target===typing || !e.isPrimary || drag || !drawTouch) return
+      activate(sheet)
+      return down(e)
+    }
     const portrait=e.target.closest('.portrait')
     if(portrait && e.isPrimary && drawTouch && e.button===0){
       portraitPress=e
@@ -485,10 +574,14 @@
     }else if(portrait || !e.target.closest('main,textarea')) down(e)
   }
   $('window').addEventListener('pointerdown',e=>{
-    if(blank || tool!=='eraser' || e.target.closest('#paper,button,a,dialog,.scroll-track')) return
+    if(pdf || blank || tool!=='eraser' || e.target.closest('#paper,button,a,dialog,.scroll-track')) return
     down(e)
   })
   paper.onpointermove=e=>{
+    if(pdf && !drag && !surface.sheet?.contains(e.target)) {
+      $('position').textContent=''
+      return
+    }
     if(e.pointerId===portraitPress?.pointerId && Math.hypot(e.clientX-portraitPress.clientX,e.clientY-portraitPress.clientY)>4){
       down(portraitPress)
       portraitPress=null
@@ -512,15 +605,15 @@
     }else{
       selection=curve=null
       // Erasing just the site needs no bitmap of an empty canvas.
-      commit(tool==='eraser' && !history[at].ink ? null : snapshot())
+      commit(tool==='eraser' && !surface.ink ? null : snapshot())
     }
     drag=null
   }
   paper.onpointercancel=()=>{portraitPress=null;finish(true)}
-  paper.oncontextmenu=e=>{if(!e.target.closest('main,textarea')) e.preventDefault()}
+  paper.oncontextmenu=e=>{if((drawTouch && e.target.closest('.pdf-sheet')) || !e.target.closest('main,textarea')) e.preventDefault()}
   paper.ondblclick=()=>{if(tool==='polygon')polygonDone()}
   document.addEventListener('keydown',e=>{
-    if(e.target===typing||document.querySelector('dialog[open]')||$('window').hidden) return
+    if(e.target.closest('textarea,input,select')||document.querySelector('dialog[open]')||$('window').hidden) return
     if(e.ctrlKey||e.metaKey){
       const k=e.key.toLowerCase()
       if(k==='z'||k==='y'){
@@ -529,7 +622,10 @@
       }
       return
     }
-    if(e.key==='Escape') finish(true)
+    if(e.key==='Escape'){
+      if(drag||selection||curve||vertices.length) e.preventDefault()
+      finish(true)
+    }
     if(e.key==='Enter' && vertices.length) polygonDone()
     if(e.key==='Enter' && curve) finish()
     if(selection && ['Delete','Backspace'].includes(e.key)){
@@ -539,6 +635,15 @@
   })
   choose('pencil')
   colors()
-  sizeCanvas()
-  new ResizeObserver(sizeCanvas).observe(paper)
+  if(pdf){
+    buttons()
+    $('pdf-select').onclick=()=>{drawTouch=!drawTouch;choose(tool)}
+    $('clear').textContent='Clear page'
+    $('save').textContent='Save page as PNG…'
+    $('save').title='Save current PDF page with drawings'
+    window.addEventListener('pdf-export',()=>finish())
+  }else{
+    sizeCanvas()
+    new ResizeObserver(sizeCanvas).observe(paper)
+  }
 })()

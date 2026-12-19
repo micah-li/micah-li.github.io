@@ -1,0 +1,97 @@
+/* The document shares the Paint window, toolbox and working scrollbars. */
+#window {grid-template-rows:auto auto auto minmax(0,1fr) auto}
+#window:has(#pdf-toolbar[hidden]) {grid-template-rows:auto auto minmax(0,1fr) auto}
+#pdf-toolbar {
+  display:flex;align-items:center;gap:4px;padding:5px 4px;
+  box-shadow:inset 0 2px var(--shadow),inset 0 4px white;
+  font:20px/1 var(--ui);white-space:nowrap;
+}
+#pdf-toolbar :is(button,a,input,select) {height:32px;font:inherit;cursor:var(--arrow)}
+#pdf-toolbar :is(button,a) {display:flex;justify-content:center;align-items:center;gap:6px;padding:3px 9px 5px;min-width:32px;text-decoration:none}
+#pdf-toolbar a {color:#000}
+#pdf-toolbar a:focus-visible {outline:1px dotted;outline-offset:-5px}
+.pdf-navigation {display:flex;align-items:center;gap:inherit}
+#pdf-toolbar img,#pdf-toolbar svg {width:19px;height:19px;image-rendering:pixelated}
+#pdf-toolbar button:disabled {text-shadow:1px 1px white}
+#pdf-toolbar label {margin-left:6px}
+#pdf-number,#pdf-zoom {background:white;border:0;border-radius:0;color:black;padding:2px 5px}
+#pdf-number {width:44px;text-align:center;cursor:text}
+#pdf-total {min-width:37px}
+#pdf-zoom {width:105px}
+#pdf-toolbar .divider {width:4px;flex:none;height:28px;border-left:2px solid var(--shadow);border-right:2px solid white;margin:0 4px}
+#pdf-toolbar .page-arrow {width:9px;height:15px;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+#pdf-next i {transform:scaleX(-1)}
+#pdf-toolbar :is(.plus,.minus) {background:currentColor;width:14px;height:3px;position:relative}
+#pdf-toolbar .plus::before {content:"";position:absolute;inset:-5px 5px;background:currentColor}
+#pdf-toolbar #pdf-close {margin-left:auto;padding-left:29px}
+#pdf-close::before,#pdf-close::after {content:"";position:absolute;background:#111;top:14px;left:8px}
+#pdf-select[aria-pressed=true] {box-shadow:var(--inset);background:var(--dither)}
+#pdf-select[aria-pressed=true] span {background:var(--face)}
+#viewport {background:#808080}
+#paper {display:block;min-width:100%;width:max-content;min-height:100%;background:transparent;zoom:1}
+#paper>main {padding:0;width:auto;margin:0}
+#paper > :is(#ink,#page-erasures) {display:none}
+#pdf-files,#pdf-status {background:white;width:min(90vw - var(--rail),540px);margin:0 auto;padding:18px;font:18px/1.4 var(--ui)}
+#pdf-status {text-align:center}
+#pdf-status a {display:block}
+#pdf-pages {display:flex;flex-direction:column;gap:16px;align-items:center;padding:14px}
+.pdf-sheet {
+  position:relative;flex:none;isolation:isolate;overflow:hidden;background:white;zoom:var(--zoom);
+  box-shadow:0 0 0 1px black,3px 3px #333;pointer-events:auto;touch-action:var(--sheet-touch,auto);
+}
+.pdf-sheet > :is(canvas,svg) {position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.pdf-ink {z-index:2}
+/* PDF.js provides the position, rotation and horizontal scale of each text run. */
+.pdf-text {
+  position:absolute;inset:0;overflow:hidden;line-height:1;pointer-events:none;
+  forced-color-adjust:none;text-size-adjust:none;-webkit-text-size-adjust:none;
+  --min-font-size:1;
+}
+.pdf-text :is(span,br) {
+  position:absolute;white-space:pre;color:transparent;transform-origin:0 0;
+  font-size:calc(var(--total-scale-factor) * var(--min-font-size) * var(--font-height,0px));
+  transform:rotate(var(--rotate,0deg)) scaleX(var(--scale-x,1)) scale(calc(1 / var(--min-font-size)));
+}
+.pdf-text ::selection {background:rgba(0,78,208,.28)}
+#paper.reading .pdf-text {pointer-events:auto;cursor:text;user-select:text;-webkit-user-select:text}
+#paper.reading .pdf-text span {user-select:text;-webkit-user-select:text}
+#paper.reading .erasures polyline {pointer-events:none}
+.pdf-sheet[data-error]::before {content:attr(data-error);display:block;margin:30px}
+.pdf-sheet[aria-busy=true]::before {content:"Rendering…";position:absolute;top:12px;left:12px;color:#555}
+#pdf-printing {position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);padding:20px;z-index:9;font:20px/1 var(--ui)}
+#pdf-save {width:min(560px,94%)}
+#pdf-save .viewer {justify-content:flex-end}
+#pdf-save .viewer :is(a,button) {color:#000;text-decoration:none;font:18px/1 var(--ui);padding:8px 14px;cursor:var(--arrow)}
+@media(max-width:1100px) {
+  #pdf-toolbar {font-size:18px}
+  #pdf-toolbar button span,#pdf-toolbar a span {display:none}
+  #pdf-toolbar #pdf-close {padding:0}
+  #pdf-toolbar :is(button,a) {padding:3px 5px 5px}
+}
+@media(max-width:700px) {
+  #pdf-toolbar {gap:2px;padding:6px 0 3px;font-size:16px;justify-content:space-between}
+  #pdf-toolbar label,#pdf-toolbar .divider {display:none}
+  #pdf-toolbar :is(button,a) {min-width:clamp(25px,8vw,32px);padding:3px}
+  #pdf-toolbar #pdf-close {margin-left:0}
+  #pdf-close::after,#pdf-close::before {left:calc(50% - 9px)}
+  #pdf-number {width:32px;padding-inline:2px}
+  #pdf-total {min-width:24px}
+  #pdf-zoom {width:clamp(68px,21vw,92px);padding-inline:2px}
+  #pdf-pages {padding:7px;gap:10px}
+}
+@media(max-width:560px) {
+  #pdf-toolbar {flex-wrap:wrap;row-gap:4px}
+  .pdf-navigation {width:100%;justify-content:space-between}
+  #pdf-toolbar label {display:inline;margin-left:0}
+  #pdf-toolbar #pdf-back {padding-inline:8px}
+}
+header strong a {color:inherit;text-decoration:none}
+header strong a:hover {text-decoration:underline}
+#print-pages {display:none}
+@media print {
+  html,body {height:auto;overflow:visible;background:white;margin:0}
+  body:has(#print-pages) > :not(#print-pages) {display:none}
+  #print-pages {display:block}
+  #print-pages canvas {display:block;width:100%;height:100vh;object-fit:contain;break-after:page}
+  #print-pages canvas:last-child {break-after:auto}
+}

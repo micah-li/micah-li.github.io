@@ -21,6 +21,7 @@ Edit the About page in `content/about.html`. Run `node build.mjs` from the proje
 | Mathematics PDFs | Add files to `content/pdfs/`. Set `title` and `section` in `content/pdfs/titles.json` using the exact filename as the key. PDFs without metadata appear in Geometry. Set `"blog": false` to keep a PDF available at its URL while omitting it from the blog. |
 | Gallery | Each subfolder in `content/gallery/` becomes a named album in Misc. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order, nine per page. Files directly in `content/gallery/` appear first. |
 | Drawing tools, window and styling | `assets/paint.js`, `assets/interface.js`, `layout.html` and `assets/styles.css` |
+| PDF viewer | `pdf-toolbar.html`, `assets/pdf-viewer.js`, `assets/pdf-viewer.css` and the shared Paint tools in `assets/paint.js`. The build generates `pdf.html`. |
 
 ### Add a post
 
@@ -64,9 +65,19 @@ To keep the existing gallery links stable, append new album names to `albumOrder
 ## Build and publish
 
 1. Run `node build.mjs` with Node.js 22 or newer. There is no install step. Run `node test.mjs` to check the site and links in both builds.
-2. Open `index.html` locally, or run `python3 -m http.server 8000 --bind 127.0.0.1` and visit [localhost](http://localhost:8000/).
+2. To preview the whole site, including the PDF viewer, run `python3 -m http.server 8128 --bind 127.0.0.1 --directory dist` and visit [localhost](http://127.0.0.1:8128/). When opening HTML files directly from disk, PDF links use the browser’s regular PDF viewer.
 3. In GitHub Desktop, commit the source changes and the regenerated pages together, then push to `main`. Keep unpublished drafts out of Git. Files committed to this public repository can be read even if the blog omits them.
 4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `.nojekyll` at the root. The Actions check verifies the committed pages match a fresh build. The portable `dist/` copy stays local.
+
+## Read and mark up a PDF
+
+Open the CV, a publication or a blog PDF. Scroll continuously, enter a page number, use Page Up and Page Down, or choose a zoom level. Click **Select text** to copy text. Choose a Paint tool to draw again. On touchscreens, tap a tool to start drawing and tap it again to scroll.
+
+- The eraser removes ink and covers the document underneath in white. **[restore me!!]** reveals the original document while leaving the remaining ink in place. **Edit → Clear page** removes both ink and erasures from the current page. Undo and Redo follow your strokes across pages.
+- **Edit → Save page as PNG** previews the current page with your marks. **Print** includes marks on all pages. Use **Download** or the filename in the title bar for the unchanged PDF.
+- Marks are temporary and stay in the viewer. Save them before leaving or reloading. Close the viewer with the title bar’s X or Escape.
+
+The viewer uses a local copy of [Mozilla PDF.js](https://mozilla.github.io/pdf.js/getting_started/) in `assets/pdfjs/`. Keep the library and worker versions together. The build lists the CV, publication and visible blog PDFs in `pdf.html`. The viewer accepts only filenames on that list.
 
 ## Draw
 

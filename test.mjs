@@ -36,7 +36,9 @@ function build(){
     const active=html.match(/<body data-page="([^"]+)"/)[1]
     assert.equal(html.includes('src="assets/mobius.js"'),active==='index',file)
     assert.equal(html.includes('class="mobius"'),active==='index',file)
-    assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map(m=>m[1]),[active+'.html'],file)
+    assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map(m=>m[1]),active==='pdf'?[]:[active+'.html'],file)
+    assert.equal(html.includes('id="pdf-toolbar"'),active==='pdf',file)
+    assert.equal(html.includes('src="assets/pdf-viewer.js"'),active==='pdf',file)
     for(const [root,page] of [['dist',html],['.',published]]){
       for(const [,href] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
         if(/^(#|\w+:)/.test(href)) continue
@@ -47,8 +49,8 @@ function build(){
   }
 }
 try {
-  for(const file of ['build.mjs','layout.html','header.html','assets','content','vendor']) cpSync(join(src,file),join(dir,file),{recursive:true})
-  for(const script of ['assets/paint.js','assets/interface.js','assets/mobius.js']) execFileSync(process.execPath,['--check',script],{cwd:dir})
+  for(const file of ['build.mjs','layout.html','header.html','pdf-toolbar.html','assets','content','vendor']) cpSync(join(src,file),join(dir,file),{recursive:true})
+  for(const script of ['assets/paint.js','assets/interface.js','assets/mobius.js','assets/pdf-viewer.js']) execFileSync(process.execPath,['--check',script],{cwd:dir})
   build()
   assert.match(read('paint.html'), /data-page="paint"/)
   assert.match(read('index.html'), /href="paint.html"/)
@@ -80,6 +82,15 @@ try {
   assert.deepEqual(links.map(m=>decodeURIComponent(m[1])).sort(),listed.sort())
   assert.equal(blog.match(/\(PDF\)/g)?.length ?? 0,listed.length)
   for(const name of pdfs) assert(existsSync(join(dir,'dist/pdfs',name)))
+  for(const root of ['dist','.']){
+    const from=file=>readFileSync(join(dir,root,file),'utf8')
+    const pdfLinks=html=>[...html.matchAll(/href="([^"]+\.pdf)"/gi)].map(m=>m[1])
+    const sources=new Set(['index.html','research.html','blog.html'].flatMap(name=>pdfLinks(from(name))))
+    const viewer=from('pdf.html')
+    assert.match(viewer,/<a id="pdf-back"[^>]*href="blog\.html"/)
+    assert.deepEqual(new Set(pdfLinks(viewer.match(/<div id="pdf-files"[^>]*>(.*?)<\/div>/s)[1])),sources)
+    for(const resource of ['pdf.min.mjs','pdf.worker.min.mjs','LICENSE']) assert(existsSync(join(dir,root,'assets/pdfjs',resource)))
+  }
   for(const name of ['system.ttf','system-bold.ttf']) assert(existsSync(join(dir,'dist/assets',name)))
   const gallery=join(dir,'content/gallery')
   const mathGallery=read('misc-6.html')

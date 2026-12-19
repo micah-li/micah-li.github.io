@@ -1,0 +1,68 @@
+    <div id="pdf-toolbar" role="group" aria-label="PDF controls">
+      <div class="pdf-navigation">
+        <a id="pdf-back" class="raised" href="blog.html" title="Back to the list of articles">
+          <svg viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true">
+            <path fill="green" stroke="black" d="M1 9l8-8v5h8v6H9v5z"/>
+            <path fill="none" stroke="lime" d="M3 9l5-5M9 7h7"/>
+          </svg>Back to Blog
+        </a>
+        <i class="divider"></i>
+        <button id="pdf-prev" class="raised" aria-label="Previous page" title="Previous page (Page Up)" disabled><i class="page-arrow"></i><span>Previous</span></button>
+        <label for="pdf-number">Page</label>
+        <input class="sunken" id="pdf-number" type="text" inputmode="numeric" autocomplete="off" aria-label="Page number" disabled>
+        <span id="pdf-total" aria-live="polite">/ –</span>
+        <button id="pdf-next" class="raised" aria-label="Next page" title="Next page (Page Down)" disabled><span>Next</span><i class="page-arrow"></i></button>
+      </div>
+      <i class="divider"></i>
+      <button id="pdf-minus" class="raised" aria-label="Zoom out" title="Zoom out" disabled><i class="minus"></i></button>
+      <select id="pdf-zoom" class="sunken" aria-label="PDF zoom" disabled>
+        <option value="auto">Auto</option>
+        <option value="width">Fit width</option>
+        <option value="page">Fit page</option>
+        <option value=".25">25%</option>
+        <option value=".5">50%</option>
+        <option value=".75">75%</option>
+        <option value="1">100%</option>
+        <option value="1.25">125%</option>
+        <option value="1.5">150%</option>
+        <option value="2">200%</option>
+        <option value="3">300%</option>
+        <option value="4">400%</option>
+      </select>
+      <button id="pdf-plus" class="raised" aria-label="Zoom in" title="Zoom in" disabled><i class="plus"></i></button>
+      <i class="divider"></i>
+      <button id="pdf-select" class="raised" title="Select and copy PDF text" aria-label="Select PDF text" aria-pressed="false">
+        <svg viewBox="0 0 18 18" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="white" stroke="black" d="M1.5 3.5h15v11h-15z"/>
+          <path fill="navy" d="M2 5h8v8H2z"/>
+          <path stroke="white" fill="none" d="M3.5 12V8l2-2 2 2v4m-4-2.5h4"/>
+          <path d="M9 0h2l1 1 1-1h2v2h-2v14h2v2h-2l-1-1-1 1H9v-2h2V2H9z"/>
+        </svg><span>Select text</span>
+      </button>
+      <a id="pdf-download" class="raised" download title="Download original PDF" aria-label="Download original PDF">
+        <img src="assets/icons/save.svg" alt=""><span>Download</span>
+      </a>
+      <button id="pdf-print" class="raised" title="Print PDF with drawings" aria-label="Print PDF with drawings" disabled>
+        <svg viewBox="0 0 18 18" aria-hidden="true" shape-rendering="crispEdges">
+          <path d="M4 1h10v5h2v2h2v6H0V8h2V6h2z"/>
+          <path fill="white" d="M5 2h8v5H5zM3 7h12v1H3zM1 8h16v1H1z"/>
+          <path fill="#888" d="M1 10h16v3H1z"/>
+          <path fill="#0f0" d="M14 10h2v1h-2z"/>
+          <path d="M3 11h12v1h-1v5H4v-5H3z"/>
+          <path fill="#fff" d="M5 12h8v4H5z"/>
+          <path fill="#000080" d="M6 13h6v1H6zM6 15h4v1H6z"/>
+        </svg><span>Print</span>
+      </button>
+      <button id="pdf-close" class="raised close" title="Close PDF (Esc)" aria-label="Close PDF"><span>Close</span></button>
+    </div>
+    <dialog id="pdf-save" aria-labelledby="pdf-save-title">
+      <div class="titlebar">
+        <strong id="pdf-save-title">Save page as PNG</strong>
+        <button class="raised close" aria-label="Close preview"></button>
+      </div>
+      <img alt="Preview of the PDF page with your drawings">
+      <div class="viewer">
+        <a class="raised" download>Save PNG</a>
+        <button class="raised">Cancel</button>
+      </div>
+    </dialog>

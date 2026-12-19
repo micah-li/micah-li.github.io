@@ -28,9 +28,12 @@ function page(file, active, content, title=pages[active], description='') {
   const pageHead = [
     description && `<meta name="description" content="${escape(description)}">`,
     content.includes('class="katex"') && '<link rel="stylesheet" href="assets/katex/katex.min.css">',
-    active==='index' && '<script defer src="assets/mobius.js"></script>'
+    active==='index' && '<script defer src="assets/mobius.js"></script>',
+    active==='pdf' && '<link rel="stylesheet" href="assets/pdf-viewer.css">',
+    active==='pdf' && '<script defer src="assets/pdf-viewer.js"></script>'
   ].filter(Boolean).join('\n  ')
   const fields = {site:escape(site),title:escape(title),page:active,nav,content,pageHead,paintCurrent:active==='paint'?' aria-current="page"':''}
+  fields.pdfToolbar = active==='pdf' ? '\n'+read('pdf-toolbar.html').trimEnd() : ''
   writeFileSync(out+file+'.html',layout.replace(/\{\{(\w+)\}\}/g,(_,key)=>fields[key]))
 }
 page('index','index',read('content/about.html'))
@@ -105,8 +108,17 @@ const pdfs=documents.filter(name=>titles[name]?.blog!==false)
   .sort((a,b)=>a.title.localeCompare(b.title,'en',{numeric:true}))
   .map(({name,title,section})=>{
     const html=`<li><a href="pdfs/${encodeURIComponent(name)}" target="_blank" rel="noopener">${escape(title)}</a> (PDF)</li>`
-    return {name,section,html}
+    return {name,title,section,html}
   })
+// The viewer can only load the PDFs already linked from this site.
+const pdfLinks = [
+  ['cv.pdf','Curriculum vitae'],
+  ['files/'+poster,titles[poster]?.title || pretty(poster)],
+  ...pdfs.map(({name,title})=>['pdfs/'+encodeURIComponent(name),title])
+].map(([url,title])=>`<li><a href="${url}">${escape(title)}</a></li>`).join('\n')
+page('pdf','pdf',`<div id="pdf-status" role="status">Opening PDF…</div>
+  <div id="pdf-files" hidden><h1>PDFs</h1><ul>${pdfLinks}</ul></div>
+  <div id="pdf-pages"></div>`,'PDF viewer')
 function blogSection(heading,items,collapsible=false) {
   if(!items.length) return ''
   const list=`<ul>${items.map(item=>item.html).join('\n')}</ul>`

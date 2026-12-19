@@ -190,9 +190,15 @@ article pre {white-space:pre-wrap}
 .gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 figure {margin:0;text-align:center}
 figure img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
-figure a {display:block;border:1px solid #ccc}
-figure a:hover {border-color:var(--navy)}
+figure > a {display:block;border:1px solid #ccc}
+figure > a:hover {border-color:var(--navy)}
 figcaption {margin-top:.32em;font-size:.94em}
+figcaption small {display:flex;flex-wrap:wrap;justify-content:center;column-gap:.8em;font-size:14px}
+.gallery[data-album="Math Objects"] {grid-template-columns:repeat(4,minmax(0,1fr))}
+.gallery[data-album="Math Objects"] img {object-fit:contain;padding:4px}
+@media(max-width:880px) {
+  .gallery[data-album="Math Objects"] {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+}
 .pages {display:flex;flex-wrap:wrap;gap:.4em 1.2em}
 dialog {border:0;padding:4px;margin:auto;max-width:94%;width:720px}
 dialog::backdrop {background:rgb(0 0 0 / 35%)}

@@ -126,9 +126,12 @@ page('blog','blog','<h1>Blog</h1>'+
 
 const dir = 'content/gallery/'
 const captions = existsSync(dir+'captions.json')?JSON.parse(read(dir+'captions.json')):{}
-const albums = existsSync(dir) ? readdirSync(dir,{withFileTypes:true})
+const folders = existsSync(dir) ? readdirSync(dir,{withFileTypes:true})
   .filter(entry=>entry.isDirectory() && !entry.name.startsWith('.'))
   .map(entry=>entry.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})) : []
+// Keep published album URLs stable when a new folder sorts before an existing one.
+const albumOrder = ['Arizona','Ben Barnes concert','Berlin','Crochet Kirby','Stanford','Math Objects']
+const albums = [...albumOrder.filter(name=>folders.includes(name)), ...folders.filter(name=>!albumOrder.includes(name))]
 const galleryPages = []
 let pictureCount = 0
 for(const album of ['',...albums]){
@@ -139,25 +142,29 @@ for(const album of ['',...albums]){
     const label=album || (albums.length?'Other':'')
     const number=pictures.length>9?start/9+1:''
     const title=[label,number].filter(Boolean).join(' ')
-    galleryPages.push({title,images:pictures.slice(start,start+9).map(name=>prefix+name)})
+    galleryPages.push({album,title,images:pictures.slice(start,start+9).map(name=>prefix+name)})
   }
 }
 if(!galleryPages.length) galleryPages.push({title:'',images:[]})
 const gallery = n => n===0?'misc':'misc-'+(n+1)
-for(const [n,{title,images}] of galleryPages.entries()){
+for(const [n,{album='',title,images}] of galleryPages.entries()){
   const items=images.map(name=>{
     cpSync(dir+name,out+'gallery/'+name)
     const url='gallery/'+name.split('/').map(encodeURIComponent).join('/')
     const info=captions[name]||''
     const caption=typeof info==='string'?info:info.caption
     const alt=info.alt || caption || pretty(name.split('/').pop())
-    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}"></a>${caption?'<figcaption>'+escape(caption)+'</figcaption>':''}</figure>`
+    const credit=info.source ? `<a href="${escape(info.source)}">${escape(info.author)}</a>` : ''
+    const license=info.license ? ` <a href="${escape(info.license.url)}">${escape(info.license.name)}</a>` : ''
+    const byline=credit ? `<small>${credit}${license}</small>` : ''
+    const label=caption ? `<figcaption>${escape(caption)}${byline}</figcaption>` : ''
+    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}"></a>${label}</figure>`
   })
   const links=galleryPages.map((item,i)=>i===n
     ? `<strong aria-current="page">${escape(item.title)}</strong>`
     : `<a href="${gallery(i)}.html">${escape(item.title)}</a>`)
   const pager=title?`<p class="pages">${links.join(' ')}</p>`:''
-  page(gallery(n),'misc',`<h1>Misc.</h1>${pager}<div class="gallery">${items.join('\n')}</div>
+  page(gallery(n),'misc',`<h1>Misc.</h1>${pager}<div class="gallery" data-album="${escape(album)}">${items.join('\n')}</div>
     <dialog id="lightbox" aria-labelledby="album-title">
       <div class="titlebar"><strong id="album-title">${escape(title||'Misc.')}</strong><button class="raised close" aria-label="Close image"></button></div>
       <img alt="">

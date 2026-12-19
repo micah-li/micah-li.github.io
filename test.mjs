@@ -82,6 +82,19 @@ try {
   for(const name of pdfs) assert(existsSync(join(dir,'dist/pdfs',name)))
   for(const name of ['system.ttf','system-bold.ttf']) assert(existsSync(join(dir,'dist/assets',name)))
   const gallery=join(dir,'content/gallery')
+  const mathGallery=read('misc-6.html')
+  assert.match(read('misc.html'),/href="misc-5.html">Stanford<\/a> <a href="misc-6.html">Math Objects<\/a>/)
+  assert.match(mathGallery,/<strong aria-current="page">Math Objects<\/strong>/)
+  const objects=[...mathGallery.matchAll(/<figure><a href="([^"]+)"><img src="\1" alt="[^"]+"><\/a><figcaption>(.*?)<\/figcaption><\/figure>/g)]
+  assert.deepEqual(objects.map(([,url])=>url.split('.').pop()),['gif','svg','png','jpg'])
+  const captions=JSON.parse(readFileSync(join(gallery,'captions.json'),'utf8'))
+  for(const [,url,caption] of objects){
+    const path=decodeURIComponent(url).slice('gallery/'.length)
+    const info=captions[path]
+    assert(caption.includes(`<a href="${info.source}">${info.author}</a>`))
+    if(info.license) assert(caption.includes(`<a href="${info.license.url}">${info.license.name}</a>`))
+    assert(readFileSync(join(dir,'dist',decodeURIComponent(url))).equals(readFileSync(join(gallery,path))))
+  }
   rmSync(gallery,{recursive:true,force:true});mkdirSync(gallery)
   for(const album of ['A & B','Second album']){
     mkdirSync(join(gallery,album))

@@ -49,7 +49,9 @@ Use `$x^2$` for inline math and `$$x^2$$` for displayed math. The diary’s `$\b
 
 ### Caption images
 
-The optional `content/gallery/captions.json` maps paths relative to `content/gallery/` to captions. Supply just an alt description to describe a photo to screen reader users without showing a caption.
+The optional `content/gallery/captions.json` maps paths relative to `content/gallery/` to captions. Supply just an alt description to describe a photo to screen reader users without showing a caption. For image credits, include `caption`, `author` and `source` and optionally a `license` with a `name` and `url`. See the Math Objects entries for examples.
+
+To keep the existing gallery links stable, append new album names to `albumOrder` in `build.mjs`. Unlisted albums follow in alphabetical order.
 
 ```json
 {

@@ -29,5 +29,32 @@
   "Stanford/stanford-2.jpg": { "alt": "A white angel statue in a wooded clearing" },
   "Stanford/stanford-3.jpg": { "alt": "Steps leading to the Stanford Mausoleum between two sphinxes" },
   "Stanford/stanford-4.jpg": { "alt": "Three bronze figures on a stone pedestal among the trees" },
-  "Stanford/stanford-5.jpg": { "alt": "A gray tabby cat eating from a large metal bowl" }
+  "Stanford/stanford-5.jpg": { "alt": "A gray tabby cat eating from a large metal bowl" },
+  "Math Objects/01-fiddler-crab-mobius-strip.gif": {
+    "caption": "Möbius strip",
+    "alt": "A fiddler crab travels around a Möbius strip and returns with its larger claw on the opposite side.",
+    "author": "Hamishtodd1",
+    "source": "https://commons.wikimedia.org/wiki/File:Fiddler_crab_mobius_strip.gif",
+    "license": { "name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" }
+  },
+  "Math Objects/02-klein-bottle.svg": {
+    "caption": "Klein bottle",
+    "alt": "A Klein bottle whose neck passes through its side and joins the base from inside.",
+    "author": "Tttrung",
+    "source": "https://commons.wikimedia.org/wiki/File:Klein_bottle.svg",
+    "license": { "name": "CC BY-SA 3.0", "url": "https://creativecommons.org/licenses/by-sa/3.0/" }
+  },
+  "Math Objects/03-pseudosphere.png": {
+    "caption": "Pseudosphere",
+    "alt": "A pseudosphere tapering from a broad circular rim to two narrow ends.",
+    "author": "Claudio Rocchini",
+    "source": "https://commons.wikimedia.org/wiki/File:Pseudosphere.png",
+    "license": { "name": "CC BY 2.5", "url": "https://creativecommons.org/licenses/by/2.5/" }
+  },
+  "Math Objects/04-circle-limit-iii.jpg": {
+    "caption": "Circle Limit III (1959)",
+    "alt": "Interlocking fish in four colors grow smaller toward the rim of a disk in Escher’s depiction of hyperbolic geometry.",
+    "author": "M. C. Escher",
+    "source": "https://en.wikipedia.org/wiki/File:Escher_Circle_Limit_III.jpg"
+  }
 }

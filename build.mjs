@@ -126,25 +126,43 @@ page('blog','blog','<h1>Blog</h1>'+
 
 const dir = 'content/gallery/'
 const captions = existsSync(dir+'captions.json')?JSON.parse(read(dir+'captions.json')):{}
-const pictures = existsSync(dir)?files(dir,/\.(jpe?g|png|gif|webp|svg|avif)$/i):[]
-const count = Math.max(1,Math.ceil(pictures.length/9))
+const albums = existsSync(dir) ? readdirSync(dir,{withFileTypes:true})
+  .filter(entry=>entry.isDirectory() && !entry.name.startsWith('.'))
+  .map(entry=>entry.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})) : []
+const galleryPages = []
+let pictureCount = 0
+for(const album of ['',...albums]){
+  const prefix=album?album+'/':''
+  const pictures=existsSync(dir)?files(dir+prefix,/\.(jpe?g|png|gif|webp|svg|avif)$/i):[]
+  pictureCount+=pictures.length
+  for(let start=0;start<pictures.length;start+=9){
+    const label=album || (albums.length?'Other':'')
+    const number=pictures.length>9?start/9+1:''
+    const title=[label,number].filter(Boolean).join(' ')
+    galleryPages.push({title,images:pictures.slice(start,start+9).map(name=>prefix+name)})
+  }
+}
+if(!galleryPages.length) galleryPages.push({title:'',images:[]})
 const gallery = n => n===0?'misc':'misc-'+(n+1)
-for(let n=0;n<count;n++){
-  const items=pictures.slice(9*n,9*n+9).map(name=>{
+for(const [n,{title,images}] of galleryPages.entries()){
+  const items=images.map(name=>{
     cpSync(dir+name,out+'gallery/'+name)
-    const url='gallery/'+encodeURIComponent(name)
+    const url='gallery/'+name.split('/').map(encodeURIComponent).join('/')
     const info=captions[name]||''
     const caption=typeof info==='string'?info:info.caption
-    const alt=info.alt || caption || pretty(name)
-    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}" width="480" height="360"></a>${caption?'<figcaption>'+escape(caption)+'</figcaption>':''}</figure>`
+    const alt=info.alt || caption || pretty(name.split('/').pop())
+    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}"></a>${caption?'<figcaption>'+escape(caption)+'</figcaption>':''}</figure>`
   })
-  const pager=count>1?`<p class="pages">${Array.from({length:count},(_,i)=>i===n?`<strong>${i+1}</strong>`:`<a href="${gallery(i)}.html">${i+1}</a>`).join(' ')}</p>`:''
+  const links=galleryPages.map((item,i)=>i===n
+    ? `<strong aria-current="page">${escape(item.title)}</strong>`
+    : `<a href="${gallery(i)}.html">${escape(item.title)}</a>`)
+  const pager=title?`<p class="pages">${links.join(' ')}</p>`:''
   page(gallery(n),'misc',`<h1>Misc.</h1>${pager}<div class="gallery">${items.join('\n')}</div>
-    <dialog id="lightbox">
-      <div class="titlebar"><strong>Misc.</strong><button class="raised close" aria-label="Close image"></button></div>
+    <dialog id="lightbox" aria-labelledby="album-title">
+      <div class="titlebar"><strong id="album-title">${escape(title||'Misc.')}</strong><button class="raised close" aria-label="Close image"></button></div>
       <img alt="">
-      <div class="viewer"><button class="raised" id="previous">Previous</button><span></span><button class="raised" id="next">Next</button></div>
-    </dialog>`)
+      <div class="viewer"><button class="raised" id="previous">Previous</button><span aria-live="polite"></span><button class="raised" id="next">Next</button></div>
+    </dialog>`,title?'Misc. – '+title:'Misc.')
 }
 
 // Reuse the tracked images and PDFs in content/ when serving the site from main.
@@ -163,4 +181,4 @@ for(const file of files('.',/^(?:math-.+|other-.+|misc-\d+)\.html$/)) {
 }
 cpSync(out+'files/'+poster,'files/'+poster)
 cpSync(out+'.nojekyll','.nojekyll')
-console.log('Built '+pagesBuilt.length+' pages, '+pictures.length+' gallery images, '+pdfs.length+' blog PDFs and the CV for GitHub Pages and dist/.')
+console.log('Built '+pagesBuilt.length+' pages, '+pictureCount+' gallery images, '+pdfs.length+' blog PDFs and the CV for GitHub Pages and dist/.')

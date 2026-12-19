@@ -187,13 +187,13 @@ article pre {white-space:pre-wrap}
 .bio p:last-child {margin-bottom:.55em}
 .bio .tip {font-size:max(17px,.94em);text-wrap:balance}
 [data-page=misc] main {width:min(100%,930px)}
-.gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 16px}
+.gallery {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 figure {margin:0;text-align:center}
-figure img {display:block;width:100%;height:auto}
+figure img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
 figure a {display:block;border:1px solid #ccc}
 figure a:hover {border-color:var(--navy)}
 figcaption {margin-top:.32em;font-size:.94em}
-.pages {word-spacing:8px}
+.pages {display:flex;flex-wrap:wrap;gap:.4em 1.2em}
 dialog {border:0;padding:4px;margin:auto;max-width:94%;width:720px}
 dialog::backdrop {background:rgb(0 0 0 / 35%)}
 dialog>img {display:block;width:100%;height:auto;max-height:60dvh;object-fit:contain;background:white}
@@ -230,7 +230,7 @@ dialog>img {display:block;width:100%;height:auto;max-height:60dvh;object-fit:con
   #options {margin-inline:4px;padding:5px;min-height:96px}
   main {font-size:17px;padding:22px 14px}
   ul,ol {padding-left:1.25em}
-  .gallery {gap:14px 6px}
+  .gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   figcaption {font-size:14px}
   .viewer {font-size:14px}
   .viewer button {font-size:14px;padding:6px}

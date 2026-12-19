@@ -19,10 +19,8 @@ Edit the About page in `content/about.html`. Run `node build.mjs` from the proje
 | Math posts | Add a Markdown file to `content/posts/math/`. Set `section` to `Algebra`, `Analysis`, `Geometry`, `Topology`, or `Daily Diary`. Posts without a section go in Daily Diary. |
 | Other posts | Add a Markdown file to `content/posts/other/`. |
 | Mathematics PDFs | Add files to `content/pdfs/`. Set `title` and `section` in `content/pdfs/titles.json` using the exact filename as the key. PDFs without metadata appear in Geometry. Set `"blog": false` to keep a PDF available at its URL while omitting it from the blog. |
-| Gallery | Add or remove files in `content/gallery/`. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order, nine per page. |
+| Gallery | Each subfolder in `content/gallery/` becomes a named album in Misc. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order, nine per page. Files directly in `content/gallery/` appear first. |
 | Drawing tools, window and styling | `assets/paint.js`, `assets/interface.js`, `layout.html` and `assets/styles.css` |
-
-The gallery contains example images. Replace them before making the site public.
 
 ### Add a post
 
@@ -51,12 +49,12 @@ Use `$x^2$` for inline math and `$$x^2$$` for displayed math. The diary’s `$\b
 
 ### Caption images
 
-The optional `content/gallery/captions.json` maps exact filenames to captions. Omit an entry for a picture with no visible caption, or supply just an alt description. For example,
+The optional `content/gallery/captions.json` maps paths relative to `content/gallery/` to captions. Supply just an alt description to describe a photo to screen reader users without showing a caption.
 
 ```json
 {
   "01-surface.png": "A drawing of a surface",
-  "02-walk.jpg": { "alt": "A trail under the trees" },
+  "Stanford/02-walk.jpg": { "alt": "A trail under the trees" },
   "03-model.jpg": { "caption": "The finished model", "alt": "A paper torus on a desk" }
 }
 ```

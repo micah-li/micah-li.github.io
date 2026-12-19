@@ -83,6 +83,18 @@ try {
   for(const name of ['system.ttf','system-bold.ttf']) assert(existsSync(join(dir,'dist/assets',name)))
   const gallery=join(dir,'content/gallery')
   rmSync(gallery,{recursive:true,force:true});mkdirSync(gallery)
+  for(const album of ['A & B','Second album']){
+    mkdirSync(join(gallery,album))
+    writeFileSync(join(gallery,album,'1 sample.svg'),'<svg xmlns="http://www.w3.org/2000/svg"/>')
+  }
+  writeFileSync(join(gallery,'captions.json'),JSON.stringify({'A & B/1 sample.svg':{alt:'First album photo'}}))
+  build()
+  assert.match(read('misc.html'),/<strong aria-current="page">A &amp; B<\/strong>/)
+  assert.match(read('misc.html'),/href="misc-2.html">Second album<\/a>/)
+  assert.match(read('misc.html'),/src="gallery\/A%20%26%20B\/1%20sample.svg" alt="First album photo"/)
+  assert.match(read('misc-2.html'),/src="gallery\/Second%20album\/1%20sample.svg" alt="1 sample"/)
+  assert.doesNotMatch(read('misc-2.html'),/First album photo/)
+  rmSync(gallery,{recursive:true});mkdirSync(gallery)
   for(let i=1;i<=10;i++) writeFileSync(join(gallery,i+' sample.svg'),'<svg xmlns="http://www.w3.org/2000/svg"/>')
   writeFileSync(join(gallery,'captions.json'),JSON.stringify({'1 sample.svg':'A & B','10 sample.svg':{alt:'An image'}}))
   for(const section of ['math','other']){

@@ -155,7 +155,7 @@
     const large = viewer.querySelector('img')
     large.src = img.src
     large.alt = img.alt
-    viewer.querySelector('.viewer span').textContent = pics[current].nextElementSibling?.textContent || ''
+    viewer.querySelector('.viewer span').textContent = pics[current].nextElementSibling?.textContent || `${current+1} / ${pics.length}`
     if (!viewer.open) viewer.showModal()
   }
   for(const [i,a] of pics.entries()) a.onclick = e=>{

@@ -87,7 +87,7 @@ try {
     const pdfLinks=html=>[...html.matchAll(/href="([^"]+\.pdf)"/gi)].map(m=>m[1])
     const sources=new Set(['index.html','research.html','blog.html'].flatMap(name=>pdfLinks(from(name))))
     const viewer=from('pdf.html')
-    assert.match(viewer,/<a id="pdf-back"[^>]*href="blog\.html"/)
+    assert.match(viewer,/<a id="pdf-back"[^>]*>.*?<span id="pdf-back-label">Back<\/span>\s*<\/a>/s)
     assert.deepEqual(new Set(pdfLinks(viewer.match(/<div id="pdf-files"[^>]*>(.*?)<\/div>/s)[1])),sources)
     for(const resource of ['pdf.min.mjs','pdf.worker.min.mjs','LICENSE']) assert(existsSync(join(dir,root,'assets/pdfjs',resource)))
   }

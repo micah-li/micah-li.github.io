@@ -5,14 +5,32 @@
   const paper=$('paper'), viewport=$('viewport'), pages=$('pdf-pages')
   const number=$('pdf-number'), total=$('pdf-total'), zoom=$('pdf-zoom')
   const status=$('pdf-status'), files=$('pdf-files')
-  const filename=new URLSearchParams(location.search).get('file')
+  const params=new URLSearchParams(location.search)
+  const filename=params.get('file')
   const link=[...files.querySelectorAll('a')].find(a=>decodeURIComponent(a.pathname.split('/').pop())===filename)
   const sheets=[]
   let current=0, scale=1, printing=false
 
+  // Limit return links to site pages. A bookmark without an origin goes to
+  // the document's usual section, even if the browser has no page history.
+  const back=$('pdf-back')
+  const from=params.get('from')
+  const destinations=new Map([
+    ['index.html','About'],['research.html','Research'],['blog.html','Blog'],['paint.html','Paint']
+  ])
+  if(/^misc(?:-\d+)?\.html$/.test(from)) destinations.set(from,'Misc.')
+  if(/^(?:math|other)-[\w.%-]+\.html$/.test(from)) destinations.set(from,'Article')
+  const fallback=filename==='cv.pdf' ? 'index.html' : link?.pathname.includes('/files/') ? 'research.html' : 'blog.html'
+  const destination=destinations.has(from) ? from : fallback
+  if(link){
+    back.href=destination
+    back.title='Back to '+destinations.get(destination)
+    $('pdf-back-label').textContent=back.title
+  }
+
   function close(){
     if(history.length>1 && document.referrer && new URL(document.referrer).origin===location.origin) history.back()
-    else location.assign(filename==='cv.pdf' ? 'index.html' : link?.pathname.includes('/files/')?'research.html':'blog.html')
+    else location.assign(destination)
   }
   const exit=document.querySelector('header .close')
   exit.title='Close PDF'

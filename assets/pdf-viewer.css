@@ -62,13 +62,13 @@
 #pdf-save {width:min(560px,94%)}
 #pdf-save .viewer {justify-content:flex-end}
 #pdf-save .viewer :is(a,button) {color:#000;text-decoration:none;font:18px/1 var(--ui);padding:8px 14px;cursor:var(--arrow)}
-@media(max-width:1100px) {
+@media(max-width:1140px) {
   #pdf-toolbar {font-size:18px}
-  #pdf-toolbar button span,#pdf-toolbar a span {display:none}
+  #pdf-toolbar button span,#pdf-download span {display:none}
   #pdf-toolbar #pdf-close {padding:0}
   #pdf-toolbar :is(button,a) {padding:3px 5px 5px}
 }
-@media(max-width:700px) {
+@media(max-width:740px) {
   #pdf-toolbar {gap:2px;padding:6px 0 3px;font-size:16px;justify-content:space-between}
   #pdf-toolbar label,#pdf-toolbar .divider {display:none}
   #pdf-toolbar :is(button,a) {min-width:clamp(25px,8vw,32px);padding:3px}
@@ -79,7 +79,7 @@
   #pdf-zoom {width:clamp(68px,21vw,92px);padding-inline:2px}
   #pdf-pages {padding:7px;gap:10px}
 }
-@media(max-width:560px) {
+@media(max-width:600px) {
   #pdf-toolbar {flex-wrap:wrap;row-gap:4px}
   .pdf-navigation {width:100%;justify-content:space-between}
   #pdf-toolbar label {display:inline;margin-left:0}

@@ -11,6 +11,11 @@
         link.origin!==location.origin || !/\.pdf$/i.test(link.pathname)) return
       const target=new URL('pdf.html',location.href)
       target.searchParams.set('file',decodeURIComponent(link.pathname.split('/').pop()))
+      // Keep the original page when switching from another PDF to the CV.
+      const from=document.body.dataset.page==='pdf'
+        ? $('#pdf-back').getAttribute('href')
+        : location.pathname.split('/').pop() || 'index.html'
+      if(from) target.searchParams.set('from',from)
       if(/^#page=\d+$/.test(link.hash)) target.hash=link.hash
       e.preventDefault()
       location.assign(target)

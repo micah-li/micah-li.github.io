@@ -16,7 +16,8 @@
   const back=$('pdf-back')
   const from=params.get('from')
   const destinations=new Map([
-    ['index.html','About'],['research.html','Research'],['blog.html','Blog'],['paint.html','Paint']
+    ['index.html','About'],['research.html','Research'],['teaching.html','Teaching'],
+    ['organizing.html','Organizing'],['blog.html','Blog'],['paint.html','Paint']
   ])
   if(/^misc(?:-\d+)?\.html$/.test(from)) destinations.set(from,'Misc.')
   if(/^(?:math|other)-[\w.%-]+\.html$/.test(from)) destinations.set(from,'Article')

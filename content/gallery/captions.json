@@ -56,5 +56,41 @@
     "alt": "Interlocking fish in four colors grow smaller toward the rim of a disk in Escher’s depiction of hyperbolic geometry.",
     "author": "M. C. Escher",
     "source": "https://en.wikipedia.org/wiki/File:Escher_Circle_Limit_III.jpg"
+  },
+  "Math Objects/05-pair-of-pants.png": {
+    "caption": "A pair of pants in three dimensions",
+    "alt": "A blue surface branches from one waist into two legs. Red circles mark the three boundary components.",
+    "author": "Belbury",
+    "source": "https://commons.wikimedia.org/wiki/File:Pair_of_pants_cobordism_(colour).svg",
+    "original": { "author": "Gspr", "source": "https://commons.wikimedia.org/wiki/File:Pair_of_pants_cobordism.svg" },
+    "license": { "name": "CC0 1.0", "url": "https://creativecommons.org/publicdomain/zero/1.0/" }
+  },
+  "Math Objects/06-pants-in-the-plane.png": {
+    "caption": "A pair of pants in the plane",
+    "alt": "A blue disk with two smaller disks removed. The outer rim and the edges of both holes are red.",
+    "author": "Jean Raimbault",
+    "source": "https://commons.wikimedia.org/wiki/File:Pants_in_the_plane.png",
+    "license": { "name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" }
+  },
+  "Math Objects/07-genus-two-pants.png": {
+    "caption": "Two pants decompositions of a genus-2 surface",
+    "alt": "Two sequences of cuts split a double torus into two pairs of pants. The final cut follows a different curve in each column.",
+    "author": "Jean Raimbault",
+    "source": "https://commons.wikimedia.org/wiki/File:Pants_decomposition_genus2.png",
+    "license": { "name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" }
+  },
+  "Math Objects/08-pants-moves.png": {
+    "caption": "Elementary moves between pants decompositions",
+    "alt": "Red curves show how to replace a cut on a four-holed sphere above and a one-holed torus below.",
+    "author": "Jean Raimbault",
+    "source": "https://commons.wikimedia.org/wiki/File:Pants_moves.png",
+    "license": { "name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/" }
+  },
+  "Math Objects/09-cobordism.png": {
+    "caption": "A cobordism from one circle to two",
+    "alt": "A twisted green and purple surface connects the three boundary circles labeled C1, C2 and C3.",
+    "author": "Stef57",
+    "source": "https://commons.wikimedia.org/wiki/File:Stef57_Cobordisme_en_dim_1.jpg",
+    "license": { "name": "CC BY-SA 3.0", "url": "https://creativecommons.org/licenses/by-sa/3.0/" }
   }
 }

@@ -132,23 +132,32 @@ h2 {font-size:1.36em;margin-bottom:.4em}
 ul {margin-top:.4em}
 li {margin-bottom:.3em}
 .math-topics details {margin-top:.5em}
-.math-topics summary {
+:is(.math-topics,.grading) summary {
   display:flex;align-items:center;gap:.45em;width:fit-content;min-height:32px;
   position:relative;z-index:1;pointer-events:auto;cursor:pointer;list-style:none;
 }
-.math-topics summary::-webkit-details-marker {display:none}
-.math-topics summary::before {
+:is(.math-topics,.grading) summary::-webkit-details-marker {display:none}
+:is(.math-topics,.grading) summary::before {
   content:"";width:13px;height:13px;flex:none;border:1px solid #555;
   background:linear-gradient(black,black) center/9px 1px no-repeat,
              linear-gradient(black,black) center/1px 9px no-repeat white;
 }
-.math-topics details[open] > summary::before {background-size:9px 1px,0 0}
-.math-topics summary:focus-visible {outline:1px dotted var(--navy);outline-offset:2px}
+:is(.math-topics details,.grading)[open] > summary::before {background-size:9px 1px,0 0}
+:is(.math-topics,.grading) summary:focus-visible {outline:1px dotted var(--navy);outline-offset:2px}
 .math-topics h3 {font-size:1.1em;margin:0}
 .math-topics ul {margin-block:.25em .75em}
 .papers li {margin:0 0 1.15em}
 .papers h3 {margin:0;font-size:1.1em}
 .papers p {margin:.45em 0 .75em}
+.courses {margin-bottom:.6em}
+.courses li {margin-bottom:.55em}
+.grading summary {font-weight:bold}
+[data-page=organizing] h2 {margin-bottom:.25em;line-height:1.2;text-wrap:balance}
+[data-page=organizing] p {margin:.25em 0 .65em}
+@media(min-width:600px) {
+  [data-page=organizing] main a {white-space:nowrap}
+  [data-page=organizing] main wbr {display:none}
+}
 article {line-height:1.55}
 .post-meta {display:flex;justify-content:space-between;gap:.5em 1em;flex-wrap:wrap;color:#444;font-size:.94em}
 article h1 {margin:.65em 0;line-height:1.15;text-wrap:balance;hyphens:none;font-size:clamp(1.6rem,4.5vw,2.25rem)}
@@ -193,11 +202,15 @@ figure img {display:block;width:100%;aspect-ratio:1;object-fit:cover}
 figure > a {display:block;border:1px solid #ccc}
 figure > a:hover {border-color:var(--navy)}
 figcaption {margin-top:.32em;font-size:.94em}
-figcaption small {display:flex;flex-wrap:wrap;justify-content:center;column-gap:.8em;font-size:14px}
-.gallery[data-album="Math Objects"] {grid-template-columns:repeat(4,minmax(0,1fr))}
+figcaption small,.viewer small {display:flex;flex-wrap:wrap;justify-content:center;column-gap:.8em;font-size:14px}
 .gallery[data-album="Math Objects"] img {object-fit:contain;padding:4px}
 @media(max-width:880px) {
   .gallery[data-album="Math Objects"] {grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}
+}
+@media(max-width:480px) {
+  .gallery[data-album="Math Objects"] {grid-template-columns:1fr}
+  .viewer {flex-wrap:wrap}
+  .viewer > span {order:-1;flex-basis:100%}
 }
 .pages {display:flex;flex-wrap:wrap;gap:.4em 1.2em}
 dialog {border:0;padding:4px;margin:auto;max-width:94%;width:720px}
@@ -260,4 +273,9 @@ dialog>img {display:block;width:100%;height:auto;max-height:60dvh;object-fit:con
   .titlebar {height:28px}
   nav {height:30px}
   [data-page=index] main {padding-block:36px}
+}
+@media(max-width:440px) {
+  nav {display:grid;grid-template-columns:repeat(4,auto);justify-content:stretch;height:auto}
+  nav>a,.menu-trigger {justify-content:center}
+  .menu-trigger {width:100%}
 }

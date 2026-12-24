@@ -20,6 +20,16 @@ function build(){
   for(const file of readdirSync(join(dir,'dist')).filter(f=>f.endsWith('.html'))){
     const html=read(file)
     const published=readFileSync(join(dir,file),'utf8')
+    const redirect=html.match(/<meta http-equiv="refresh" content="0;url=misc\.html#([a-z-]+)">/)
+    if(redirect){
+      assert.match(file,/^misc-[2-5]\.html$/)
+      for(const [root,page] of [['dist',html],['.',published]]){
+        assert(page.includes(redirect[0]))
+        assert(page.includes(`href="misc.html#${redirect[1]}"`))
+        assert(readFileSync(join(dir,root,'misc.html'),'utf8').includes(`<figure id="${redirect[1]}">`))
+      }
+      continue
+    }
     assert.match(published,/<main>/,file)
     assert.match(html,/<main>/)
     assert.match(html,/<\/main>\s*<svg id="page-erasures"[^>]*><\/svg>\s*<canvas id="ink"/,file)
@@ -28,6 +38,8 @@ function build(){
     assert.equal(html.match(/<header class="titlebar">/g)?.length,1,file)
     const nav=html.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)?.[1]
     assert.match(nav,/id="edit"/,file)
+    assert.match(nav,/<a href="teaching\.html"[^>]*><u>T<\/u>eaching<\/a>/,file)
+    assert.match(nav,/<a href="organizing\.html"[^>]*><u>O<\/u>rganizing<\/a>/,file)
     assert.match(nav,/<a href="cv\.pdf"[^>]*><u>C<\/u>V<\/a>/,file)
     assert.doesNotMatch(nav,/id="help"|\{\{/i,file)
     assert.doesNotMatch(html,/id="(?:manual|hint|status)"|\{\{header\}\}/,file)
@@ -52,6 +64,17 @@ try {
   for(const file of ['build.mjs','layout.html','header.html','pdf-toolbar.html','assets','content','vendor']) cpSync(join(src,file),join(dir,file),{recursive:true})
   for(const script of ['assets/paint.js','assets/interface.js','assets/mobius.js','assets/pdf-viewer.js']) execFileSync(process.execPath,['--check',script],{cwd:dir})
   build()
+  assert(readFileSync(join(dir,'dist/cv.pdf')).equals(readFileSync(join(src,'content/cv.pdf'))))
+  const about=read('index.html').match(/<main>([\s\S]*?)<\/main>/)[1]
+  for(const section of ['Teaching','Organizing']){
+    const id=section.toLowerCase()
+    assert(about.includes('href="'+id+'.html"'))
+    const page=read(id+'.html')
+    assert(page.includes('data-page="'+id+'"'))
+    assert(page.includes('<h1>'+section+'</h1>'))
+    assert.equal(page.includes('<details class="grading">'),id==='teaching')
+    assert.equal(page.includes('Student Topology &amp; Geometry Seminar'),id==='organizing')
+  }
   assert.match(read('paint.html'), /data-page="paint"/)
   assert.match(read('index.html'), /href="paint.html"/)
   const portrait=read('index.html').match(/<button [^>]*class="portrait"[^>]*>([\s\S]*?)<\/button>/)?.[1]
@@ -85,7 +108,7 @@ try {
   for(const root of ['dist','.']){
     const from=file=>readFileSync(join(dir,root,file),'utf8')
     const pdfLinks=html=>[...html.matchAll(/href="([^"]+\.pdf)"/gi)].map(m=>m[1])
-    const sources=new Set(['index.html','research.html','blog.html'].flatMap(name=>pdfLinks(from(name))))
+    const sources=new Set(['index.html','research.html','teaching.html','organizing.html','blog.html'].flatMap(name=>pdfLinks(from(name))))
     const viewer=from('pdf.html')
     assert.match(viewer,/<a id="pdf-back"[^>]*>.*?<span id="pdf-back-label">Back<\/span>\s*<\/a>/s)
     assert.deepEqual(new Set(pdfLinks(viewer.match(/<div id="pdf-files"[^>]*>(.*?)<\/div>/s)[1])),sources)
@@ -93,16 +116,32 @@ try {
   }
   for(const name of ['system.ttf','system-bold.ttf']) assert(existsSync(join(dir,'dist/assets',name)))
   const gallery=join(dir,'content/gallery')
-  const mathGallery=read('misc-6.html')
-  assert.match(read('misc.html'),/href="misc-5.html">Stanford<\/a> <a href="misc-6.html">Math Objects<\/a>/)
-  assert.match(mathGallery,/<strong aria-current="page">Math Objects<\/strong>/)
-  const objects=[...mathGallery.matchAll(/<figure><a href="([^"]+)"><img src="\1" alt="[^"]+"><\/a><figcaption>(.*?)<\/figcaption><\/figure>/g)]
-  assert.deepEqual(objects.map(([,url])=>url.split('.').pop()),['gif','svg','png','jpg'])
   const captions=JSON.parse(readFileSync(join(gallery,'captions.json'),'utf8'))
+  const personal=read('misc.html')
+  const mathGallery=read('misc-6.html')
+  assert.match(personal,/<p class="pages"><strong aria-current="page">Personal<\/strong> <a href="misc-6.html">Math Objects<\/a><\/p>/)
+  assert.match(mathGallery,/<p class="pages"><a href="misc.html">Personal<\/a> <strong aria-current="page">Math Objects<\/strong><\/p>/)
+  const photos=[...personal.matchAll(/<img src="gallery\/([^"]+)"/g)].map(([,path])=>decodeURIComponent(path))
+  assert.equal(new Set(photos).size,photos.length)
+  assert(photos.every(path=>!path.startsWith('Math Objects/')))
+  for(const path of Object.keys(captions)){
+    if(!path.startsWith('Math Objects/')) assert(photos.includes(path),path)
+  }
+  for(const [i,anchor] of ['ben-barnes-concert','berlin','crochet-kirby','stanford'].entries()){
+    assert(read(`misc-${i+2}.html`).includes(`content="0;url=misc.html#${anchor}"`))
+  }
+  const objects=[...mathGallery.matchAll(/<figure><a href="([^"]+)"><img src="\1" alt="[^"]+"><\/a><figcaption>(.*?)<\/figcaption><\/figure>/g)]
+  assert.deepEqual(objects.map(([,url])=>url.split('.').pop()),['gif','svg','png','jpg','png','png','png','png','png'])
+  const galleryPath=url=>decodeURIComponent(url).slice('gallery/'.length)
+  assert.deepEqual(objects.slice(4).map(([,url])=>captions[galleryPath(url)].license.name),
+    ['CC0 1.0','CC BY-SA 4.0','CC BY-SA 4.0','CC BY-SA 4.0','CC BY-SA 3.0'])
   for(const [,url,caption] of objects){
-    const path=decodeURIComponent(url).slice('gallery/'.length)
+    const path=galleryPath(url)
     const info=captions[path]
+    assert(path.startsWith('Math Objects/'))
+    assert(caption.startsWith(info.caption))
     assert(caption.includes(`<a href="${info.source}">${info.author}</a>`))
+    if(info.original) assert(caption.includes(`<a href="${info.original.source}">${info.original.author}</a>`))
     if(info.license) assert(caption.includes(`<a href="${info.license.url}">${info.license.name}</a>`))
     assert(readFileSync(join(dir,'dist',decodeURIComponent(url))).equals(readFileSync(join(gallery,path))))
   }

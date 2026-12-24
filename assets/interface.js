@@ -175,7 +175,10 @@
     const large = viewer.querySelector('img')
     large.src = img.src
     large.alt = img.alt
-    viewer.querySelector('.viewer span').textContent = pics[current].nextElementSibling?.firstChild?.textContent || `${current+1} / ${pics.length}`
+    const caption = pics[current].nextElementSibling
+    const label = viewer.querySelector('.viewer > span')
+    if (caption) label.replaceChildren(...caption.cloneNode(true).childNodes)
+    else label.textContent = `${current+1} / ${pics.length}`
     if (!viewer.open) viewer.showModal()
   }
   for(const [i,a] of pics.entries()) a.onclick = e=>{

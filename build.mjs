@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 
 const site = "Micah’s Homepage"
-const pages = {index:'About', research:'Research', blog:'Blog', misc:'Misc.'}
+const pages = {index:'About', research:'Research', teaching:'Teaching', organizing:'Organizing', blog:'Blog', misc:'Misc.'}
 const read = path => readFileSync(path, 'utf8')
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const files = (dir,pattern) => readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile() && !f.name.startsWith('.') && pattern.test(f.name)).map(f=>f.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
@@ -38,6 +38,8 @@ function page(file, active, content, title=pages[active], description='') {
 }
 page('index','index',read('content/about.html'))
 page('research','research',read('content/research.html'))
+page('teaching','teaching',read('content/teaching.html'))
+page('organizing','organizing',read('content/organizing.html'))
 page('paint','paint','','Blank canvas')
 
 // Tokenize TeX before Markdown can interpret its subscripts, stars or backslashes.
@@ -141,42 +143,66 @@ const captions = existsSync(dir+'captions.json')?JSON.parse(read(dir+'captions.j
 const folders = existsSync(dir) ? readdirSync(dir,{withFileTypes:true})
   .filter(entry=>entry.isDirectory() && !entry.name.startsWith('.'))
   .map(entry=>entry.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})) : []
-// Keep published album URLs stable when a new folder sorts before an existing one.
-const albumOrder = ['Arizona','Ben Barnes concert','Berlin','Crochet Kirby','Stanford','Math Objects']
-const albums = [...albumOrder.filter(name=>folders.includes(name)), ...folders.filter(name=>!albumOrder.includes(name))]
+function galleryImages(folder){
+  const prefix=folder?folder+'/':''
+  return existsSync(dir+prefix) ? files(dir+prefix,/\.(jpe?g|png|gif|webp|svg|avif)$/i).map(name=>prefix+name) : []
+}
+// Keep the original photo paths and send old album bookmarks to the matching photo.
+const formerAlbums = ['Arizona','Ben Barnes concert','Berlin','Crochet Kirby','Stanford']
+const gallery = n => n===0?'misc':'misc-'+(n+1)
 const galleryPages = []
-let pictureCount = 0
-for(const album of ['',...albums]){
-  const prefix=album?album+'/':''
-  const pictures=existsSync(dir)?files(dir+prefix,/\.(jpe?g|png|gif|webp|svg|avif)$/i):[]
-  pictureCount+=pictures.length
+const anchors = new Map()
+const personal = formerAlbums.flatMap((folder,i)=>{
+  const images=galleryImages(folder)
+  if(i && images.length){
+    const id=folder.toLowerCase().replaceAll(' ','-')
+    anchors.set(images[0],id)
+    const target='misc.html#'+id
+    writeFileSync(out+gallery(i)+'.html',`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}">
+<title>Personal · ${site}</title></head><body><a href="${target}">Go to Personal</a></body></html>
+`)
+  }
+  return images
+})
+personal.push(...galleryImages('Personal'))
+if(personal.length) galleryPages.push({file:'misc',album:'Personal',title:'Personal',images:personal})
+// Math Objects keeps its published URL, misc-6.html.
+let nextPage=personal.length?formerAlbums.length:0
+const albums=folders.filter(name=>!formerAlbums.includes(name) && name!=='Personal' && name!=='Math Objects')
+for(const album of ['Math Objects','',...albums]){
+  const pictures=galleryImages(album)
   for(let start=0;start<pictures.length;start+=9){
-    const label=album || (albums.length?'Other':'')
+    const label=album || (folders.length?'Other':'')
     const number=pictures.length>9?start/9+1:''
     const title=[label,number].filter(Boolean).join(' ')
-    galleryPages.push({album,title,images:pictures.slice(start,start+9).map(name=>prefix+name)})
+    galleryPages.push({file:gallery(nextPage++),album,title,images:pictures.slice(start,start+9)})
   }
 }
-if(!galleryPages.length) galleryPages.push({title:'',images:[]})
-const gallery = n => n===0?'misc':'misc-'+(n+1)
-for(const [n,{album='',title,images}] of galleryPages.entries()){
-  const items=images.map(name=>{
+if(!galleryPages.length) galleryPages.push({file:'misc',title:'',images:[]})
+const pictureCount=galleryPages.reduce((total,page)=>total+page.images.length,0)
+const creditLink = ({source,author}) => `<a href="${escape(source)}">${escape(author)}</a>`
+for(const {file,album='',title,images} of galleryPages){
+  const items=images.map((name,i)=>{
     cpSync(dir+name,out+'gallery/'+name)
     const url='gallery/'+name.split('/').map(encodeURIComponent).join('/')
     const info=captions[name]||''
     const caption=typeof info==='string'?info:info.caption
     const alt=info.alt || caption || pretty(name.split('/').pop())
-    const credit=info.source ? `<a href="${escape(info.source)}">${escape(info.author)}</a>` : ''
+    const credit=info.source ? creditLink(info) : ''
+    const attribution=info.original ? `<span>${creditLink(info.original)}, color by ${credit}</span>` : credit
     const license=info.license ? ` <a href="${escape(info.license.url)}">${escape(info.license.name)}</a>` : ''
-    const byline=credit ? `<small>${credit}${license}</small>` : ''
+    const byline=credit ? `<small>${attribution}${license}</small>` : ''
     const label=caption ? `<figcaption>${escape(caption)}${byline}</figcaption>` : ''
-    return `<figure><a href="${url}"><img src="${url}" alt="${escape(alt)}"></a>${label}</figure>`
+    const anchor=anchors.has(name)?` id="${anchors.get(name)}"`:''
+    const lazy=album==='Personal' && i>=6?' loading="lazy"':''
+    return `<figure${anchor}><a href="${url}"><img src="${url}" alt="${escape(alt)}"${lazy}></a>${label}</figure>`
   })
-  const links=galleryPages.map((item,i)=>i===n
+  const links=galleryPages.map(item=>item.file===file
     ? `<strong aria-current="page">${escape(item.title)}</strong>`
-    : `<a href="${gallery(i)}.html">${escape(item.title)}</a>`)
+    : `<a href="${item.file}.html">${escape(item.title)}</a>`)
   const pager=title?`<p class="pages">${links.join(' ')}</p>`:''
-  page(gallery(n),'misc',`<h1>Misc.</h1>${pager}<div class="gallery" data-album="${escape(album)}">${items.join('\n')}</div>
+  page(file,'misc',`<h1>Misc.</h1>${pager}<div class="gallery" data-album="${escape(album)}">${items.join('\n')}</div>
     <dialog id="lightbox" aria-labelledby="album-title">
       <div class="titlebar"><strong id="album-title">${escape(title||'Misc.')}</strong><button class="raised close" aria-label="Close image"></button></div>
       <img alt="">

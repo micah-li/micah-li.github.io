@@ -10,16 +10,18 @@ Edit the About page in `content/about.html`. Run `node build.mjs` from the proje
 | --- | --- |
 | Shared header | Edit the Paint title bar and Edit menu in `header.html`. The build inserts it at `{{header}}` in `layout.html` on every page. |
 | Navigation links and browser tab title | Edit `pages` and `site` in `build.mjs`. The build fills in `{{nav}}` and marks the current page. |
-| CV | Replace `content/cv.pdf`. The CV link in `header.html` opens it in a new tab. |
+| CV | Replace `content/cv.pdf`. The CV link in `header.html` opens it in the Paint PDF viewer when the site is served over HTTP or HTTPS. |
 | Taskbar text | `layout.html` |
 | Introduction, links and image description | `content/about.html` |
 | Rotating Möbius strip | `assets/mobius.js` sets the geometry, pixel-art crab, colors and lap time. Click the strip to pause or resume. It starts paused when reduced motion is enabled. |
 | Profile picture | The drawing in `content/micah-prof.jpg` appears first. Click or tap it to flip to `content/micah-photo.jpg`, then click again to flip back. Both images use the same square frame. Adjust the photo's `object-position` in `assets/styles.css` to change the crop. |
 | Publications | Edit `content/research.html`. Duplicate the `<li>` for each new publication and update the title, summary, collaborators and links. |
+| Teaching | Edit `content/teaching.html` to update courses and grading history. |
+| Organizing | Edit `content/organizing.html` to update organizing roles and activities. |
 | Math posts | Add a Markdown file to `content/posts/math/`. Set `section` to `Algebra`, `Analysis`, `Geometry`, `Topology`, or `Daily Diary`. Posts without a section go in Daily Diary. |
 | Other posts | Add a Markdown file to `content/posts/other/`. |
 | Mathematics PDFs | Add files to `content/pdfs/`. Set `title` and `section` in `content/pdfs/titles.json` using the exact filename as the key. PDFs without metadata appear in Geometry. Set `"blog": false` to keep a PDF available at its URL while omitting it from the blog. |
-| Gallery | Each subfolder in `content/gallery/` becomes a named album in Misc. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order, nine per page. Files directly in `content/gallery/` appear first. |
+| Gallery | Add personal photos to `content/gallery/Personal/` and math images to `content/gallery/Math Objects/`. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order. |
 | Drawing tools, window and styling | `assets/paint.js`, `assets/interface.js`, `layout.html` and `assets/styles.css` |
 | PDF viewer | `pdf-toolbar.html`, `assets/pdf-viewer.js`, `assets/pdf-viewer.css` and the shared Paint tools in `assets/paint.js`. The build generates `pdf.html`. |
 
@@ -52,7 +54,7 @@ Use `$x^2$` for inline math and `$$x^2$$` for displayed math. The diary’s `$\b
 
 The optional `content/gallery/captions.json` maps paths relative to `content/gallery/` to captions. Supply just an alt description to describe a photo to screen reader users without showing a caption. For image credits, include `caption`, `author` and `source` and optionally a `license` with a `name` and `url`. See the Math Objects entries for examples.
 
-To keep the existing gallery links stable, append new album names to `albumOrder` in `build.mjs`. Unlisted albums follow in alphabetical order.
+The five older photo folders feed into one continuous Personal gallery. Keep their names and the order of `formerAlbums` in `build.mjs` intact so existing bookmarks still work. Math Objects starts at `misc-6.html`. Other folders become separate albums with nine images per page.
 
 ```json
 {

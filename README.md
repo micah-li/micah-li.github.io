@@ -67,9 +67,9 @@ The five older photo folders feed into one continuous Personal gallery. Keep the
 ## Build and publish
 
 1. Run `node build.mjs` with Node.js 22 or newer. There is no install step. Run `node test.mjs` to check the site and links in both builds.
-2. To preview the whole site, including the PDF viewer, run `python3 -m http.server 8128 --bind 127.0.0.1 --directory dist` and visit [localhost](http://127.0.0.1:8128/). When opening HTML files directly from disk, PDF links use the browser’s regular PDF viewer.
+2. To preview the whole site, including the PDF viewer and short URLs, run `python3 preview.py` and visit [localhost](http://127.0.0.1:8128/). When opening HTML files directly from disk, PDF links use the browser’s regular PDF viewer.
 3. In GitHub Desktop, commit the source changes and the regenerated pages together, then push to `main`. Keep unpublished drafts out of Git. Files committed to this public repository can be read even if the blog omits them.
-4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `index.html` at the root. GitHub's built-in Jekyll build reads the [permalinks](https://jekyllrb.com/docs/permalinks/) in `pages/` so, for example, `pages/blog.html` appears at `/blog.html`. The [branch build](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site#static-site-generators) needs Jekyll enabled. Keep `.nojekyll` only in the local `dist/` copy. The Actions check verifies that committed pages match a fresh build.
+4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `index.html` at the root. GitHub's built-in Jekyll build reads the [permalinks](https://jekyllrb.com/docs/permalinks/) in `pages/`. Keep the `.html` filenames so old bookmarks work. Link to pages without the extension or a trailing slash, as in [`/blog`](https://micah-li.github.io/blog). Use `./` for the homepage. The [branch build](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site#static-site-generators) needs Jekyll enabled. Keep `.nojekyll` only in the local `dist/` copy. The Actions check verifies that committed pages match a fresh build.
 
 ## Read and mark up a PDF
 

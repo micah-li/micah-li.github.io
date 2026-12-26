@@ -10,6 +10,7 @@ exclude:
   - dist
   - build.mjs
   - test.mjs
+  - preview.py
   - README.md
   - AGENTS.md
   - assets/pdfjs/README.md

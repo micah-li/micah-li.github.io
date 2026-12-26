@@ -12,6 +12,7 @@ permalink: "/math-homotopy-colimit-theorem.html"
   <link rel="stylesheet" href="assets/styles.css">
   <script defer src="assets/interface.js"></script>
   <script defer src="assets/paint.js"></script>
+  <link rel="canonical" href="https://micah-li.github.io/math-homotopy-colimit-theorem">
   <meta name="description" content="Learning this theorem made me want to throw hands with Grothendieck but he's dead so it's too late.">
   <link rel="stylesheet" href="assets/katex/katex.min.css">
 </head>
@@ -25,12 +26,12 @@ permalink: "/math-homotopy-colimit-theorem.html"
       <button class="raised close" title="Close Paint" aria-label="Close Paint"></button>
     </header>
     <nav aria-label="Site and Paint menus">
-      <a href="index.html"><u>A</u>bout</a>
-      <a href="research.html"><u>R</u>esearch</a>
-      <a href="teaching.html"><u>T</u>eaching</a>
-      <a href="organizing.html"><u>O</u>rganizing</a>
-      <a href="blog.html" aria-current="page"><u>B</u>log</a>
-      <a href="misc.html"><u>M</u>isc.</a>
+      <a href="./"><u>A</u>bout</a>
+      <a href="research"><u>R</u>esearch</a>
+      <a href="teaching"><u>T</u>eaching</a>
+      <a href="organizing"><u>O</u>rganizing</a>
+      <a href="blog" aria-current="page"><u>B</u>log</a>
+      <a href="misc"><u>M</u>isc.</a>
       <a href="content/cv.pdf" target="_blank" rel="noopener"><u>C</u>V</a>
       <div class="dropdown">
         <button id="edit" class="menu-trigger" aria-controls="actions" aria-expanded="false"><u>E</u>dit</button>
@@ -41,7 +42,7 @@ permalink: "/math-homotopy-colimit-theorem.html"
           <button id="clear"><u>C</u>lear drawing</button>
           <button id="save" title="Save drawing as PNG"><u>S</u>ave drawing…</button>
           <hr>
-          <a href="paint.html"><u>B</u>lank canvas</a>
+          <a href="paint"><u>B</u>lank canvas</a>
         </div>
       </div>
     </nav>
@@ -53,7 +54,7 @@ permalink: "/math-homotopy-colimit-theorem.html"
       <div id="frame" class="sunken">
         <div id="viewport" tabindex="0" aria-label="Scrollable page">
           <div id="paper">
-            <main><article><div class="post-meta"><a href="blog.html">Back to Blog</a><time datetime="2026-08-19">August 19, 2026</time></div><h1>Simplicial Proof of the Homotopy Colimit Theorem</h1><h2>The Main Theorem</h2>
+            <main><article><div class="post-meta"><a href="blog">Back to Blog</a><time datetime="2026-08-19">August 19, 2026</time></div><h1>Simplicial Proof of the Homotopy Colimit Theorem</h1><h2>The Main Theorem</h2>
 <p>The Grothendieck construction
 <span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mtable rowspacing="0.25em" columnalign="right" columnspacing=""><mtr><mtd><mstyle scriptlevel="0" displaystyle="true"><mrow><msub><mo>∫</mo><mi>J</mi></msub><mo>:</mo><mo stretchy="false">(</mo><msub><mrow><mi mathvariant="sans-serif">C</mi><mi mathvariant="sans-serif">a</mi><mi mathvariant="sans-serif">t</mi></mrow><mtext>Thom</mtext></msub><msup><mo stretchy="false">)</mo><mi>J</mi></msup><mo>→</mo><msub><mrow><mi mathvariant="sans-serif">C</mi><mi mathvariant="sans-serif">a</mi><mi mathvariant="sans-serif">t</mi></mrow><mtext>Thom</mtext></msub></mrow></mstyle></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{align*}
     \int_J: (\mathsf{Cat}_{\text{Thom}})^J \to \mathsf{Cat}_{\text{Thom}}

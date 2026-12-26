@@ -16,16 +16,17 @@
   const back=$('pdf-back')
   const from=params.get('from')
   const destinations=new Map([
-    ['index.html','About'],['research.html','Research'],['teaching.html','Teaching'],
-    ['organizing.html','Organizing'],['blog.html','Blog'],['paint.html','Paint']
+    ['index','About'],['research','Research'],['teaching','Teaching'],
+    ['organizing','Organizing'],['blog','Blog'],['paint','Paint']
   ])
-  if(/^misc(?:-\d+)?\.html$/.test(from)) destinations.set(from,'Misc.')
-  if(/^(?:math|other)-[\w.%-]+\.html$/.test(from)) destinations.set(from,'Article')
-  const fallback=filename==='cv.pdf' ? 'index.html' : link?.pathname.includes('/files/') ? 'research.html' : 'blog.html'
-  const destination=destinations.has(from) ? from : fallback
+  if(/^misc(?:-\d+)?$/.test(from)) destinations.set(from,'Misc.')
+  if(/^(?:math|other)-[\w.%-]+$/.test(from)) destinations.set(from,'Article')
+  const fallback=filename==='cv.pdf' ? 'index' : link?.pathname.includes('/files/') ? 'research' : 'blog'
+  const section=destinations.has(from) ? from : fallback
+  const destination=section==='index' ? './' : section
   if(link){
     back.href=destination
-    back.title='Back to '+destinations.get(destination)
+    back.title='Back to '+destinations.get(section)
     $('pdf-back-label').textContent=back.title
   }
 

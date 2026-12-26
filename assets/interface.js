@@ -2,27 +2,38 @@
 (() => {
   const $ = selector => document.querySelector(selector)
   const app = $('#window'), desktop = $('#desktop'), viewport = $('#viewport'), paper = $('#paper')
-  // On disk only, the repository homepage's sibling pages live in the portable build.
-  if (location.protocol==='file:' && $('a[href="content/cv.pdf"]')) {
+  // File previews need physical filenames. The repository homepage opens dist/ pages.
+  if (location.protocol==='file:') {
+    const folder=$('a[href="content/cv.pdf"]') ? 'dist/' : ''
     for (const link of document.links) {
       const path=link.getAttribute('href')
-      if (/^[^/:]+\.html$/.test(path)) link.href='dist/'+path
+      if (path==='./') link.href=folder+'index.html'
+      else if (/^(?:[\w-]+|(?:math|other)-[^/:?#]+)(?:[?#].*)?$/.test(path)) {
+        link.href=folder+path.replace(/^[^?#]+/,name=>name+'.html')
+      }
     }
   }
   // Keep normal PDF URLs for downloads, modified clicks, file previews and no-JS browsers.
   if (location.protocol==='https:' || location.protocol==='http:') {
+    // Normalize old bookmarks in place so Back still goes to the previous page.
+    const url=new URL(location.href)
+    url.pathname=url.pathname.replace(/\.html$/,'').replace(/\/index$/,'/')
+    if (document.body.dataset.page==='pdf') {
+      const from=url.searchParams.get('from')
+      if (from?.endsWith('.html')) url.searchParams.set('from',from.slice(0,-5))
+    }
+    if (url.href!==location.href) history.replaceState(history.state,'',url)
+
     document.addEventListener('click',e=>{
       const link=e.target.closest('a[href]')
       if(!link || link.hasAttribute('download') || link.hasAttribute('data-original') ||
         e.defaultPrevented || e.button!==0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
         link.origin!==location.origin || !/\.pdf$/i.test(link.pathname)) return
-      const target=new URL('pdf.html',location.href)
+      const target=new URL('pdf',location.href)
       target.searchParams.set('file',decodeURIComponent(link.pathname.split('/').pop()))
       // Keep the original page when switching from another PDF to the CV.
-      const from=document.body.dataset.page==='pdf'
-        ? $('#pdf-back').getAttribute('href')
-        : location.pathname.split('/').pop() || 'index.html'
-      if(from) target.searchParams.set('from',from)
+      const origin=document.body.dataset.page==='pdf' ? $('#pdf-back') : location
+      target.searchParams.set('from',origin.pathname.split('/').pop() || 'index')
       if(/^#page=\d+$/.test(link.hash)) target.hash=link.hash
       e.preventDefault()
       location.assign(target)

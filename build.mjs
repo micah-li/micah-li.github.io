@@ -1,4 +1,4 @@
-// GitHub Pages publishes index.html and the permalinks in pages/. dist/ is portable.
+// Keep .html files for GitHub Pages and old bookmarks, but link to their short URLs.
 import {readFileSync, writeFileSync, readdirSync, rmSync, cpSync, mkdirSync, existsSync} from 'node:fs'
 import {marked} from './vendor/marked.mjs'
 import katex from './vendor/katex.min.cjs'
@@ -7,6 +7,7 @@ process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 
 const site = "Micah’s Homepage"
 const pages = {index:'About', research:'Research', teaching:'Teaching', organizing:'Organizing', blog:'Blog', misc:'Misc.'}
+const pageURL = id => id==='index' ? './' : encodeURIComponent(id)
 const read = path => readFileSync(path, 'utf8')
 const escape = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const files = (dir,pattern) => readdirSync(dir,{withFileTypes:true}).filter(f=>f.isFile() && !f.name.startsWith('.') && pattern.test(f.name)).map(f=>f.name).sort((a,b)=>a.localeCompare(b,'en',{numeric:true}))
@@ -24,8 +25,9 @@ cpSync('content/cv.pdf',out+'cv.pdf')
 writeFileSync(out+'.nojekyll','')
 function page(file, active, content, title=pages[active], description='') {
   const nav = Object.entries(pages).map(([id,label])=>
-    `<a href="${id}.html"${id===active?' aria-current="page"':''}><u>${label[0]}</u>${label.slice(1)}</a>`).join('\n      ')
+    `<a href="${pageURL(id)}"${id===active?' aria-current="page"':''}><u>${label[0]}</u>${label.slice(1)}</a>`).join('\n      ')
   const pageHead = [
+    active!=='pdf' && `<link rel="canonical" href="https://micah-li.github.io/${file==='index'?'':pageURL(file)}">`,
     description && `<meta name="description" content="${escape(description)}">`,
     content.includes('class="katex"') && '<link rel="stylesheet" href="assets/katex/katex.min.css">',
     active==='index' && '<script defer src="assets/mobius.js"></script>',
@@ -87,10 +89,10 @@ function posts(category) {
     const formatted=date && longDate.format(new Date(date))
     const datedTitle=formatted && title.replace(/(\d)(st|nd|rd|th)\b/g,'$1')===formatted
     const stamp=formatted && !datedTitle ? `<time datetime="${escape(date)}">${formatted}</time>` : ''
-    const top=`<div class="post-meta"><a href="blog.html">Back to Blog</a>${stamp}</div>`
+    const top=`<div class="post-meta"><a href="blog">Back to Blog</a>${stamp}</div>`
     const body=(heading?'':'<h1>'+escape(title)+'</h1>')+marked.parse(md)
     page(file,'blog',`<article>${top}${body}</article>`,title,excerpt)
-    const html=`<li><a href="${encodeURIComponent(file)}.html">${escape(title)}</a></li>`
+    const html=`<li><a href="${pageURL(file)}">${escape(title)}</a></li>`
     return {name,section,html}
   })
 }
@@ -157,9 +159,11 @@ const personal = formerAlbums.flatMap((folder,i)=>{
   if(i && images.length){
     const id=folder.toLowerCase().replaceAll(' ','-')
     anchors.set(images[0],id)
-    const target='misc.html#'+id
+    const target='misc#'+id
     writeFileSync(out+gallery(i)+'.html',`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${target}">
+<html lang="en"><head><meta charset="utf-8">
+<script>if(location.protocol==='file:') location.replace('misc.html#${id}')</script>
+<meta http-equiv="refresh" content="0;url=${target}">
 <title>Personal · ${site}</title></head><body><a href="${target}">Go to Personal</a></body></html>
 `)
   }
@@ -167,7 +171,7 @@ const personal = formerAlbums.flatMap((folder,i)=>{
 })
 personal.push(...galleryImages('Personal'))
 if(personal.length) galleryPages.push({file:'misc',album:'Personal',title:'Personal',images:personal})
-// Math Objects keeps its published URL, misc-6.html.
+// Keep Math Objects at /misc-6, including its original .html alias.
 let nextPage=personal.length?formerAlbums.length:0
 const albums=folders.filter(name=>!formerAlbums.includes(name) && name!=='Personal' && name!=='Math Objects')
 for(const album of ['Math Objects','',...albums]){
@@ -200,7 +204,7 @@ for(const {file,album='',title,images} of galleryPages){
   })
   const links=galleryPages.map(item=>item.file===file
     ? `<strong aria-current="page">${escape(item.title)}</strong>`
-    : `<a href="${item.file}.html">${escape(item.title)}</a>`)
+    : `<a href="${pageURL(item.file)}">${escape(item.title)}</a>`)
   const pager=title?`<p class="pages">${links.join(' ')}</p>`:''
   page(file,'misc',`<h1>Misc.</h1>${pager}<div class="gallery" data-album="${escape(album)}">${items.join('\n')}</div>
     <dialog id="lightbox" aria-labelledby="album-title">

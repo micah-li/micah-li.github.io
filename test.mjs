@@ -34,12 +34,12 @@ function build(){
   for(const file of files){
     const html=read(file)
     const published=readPublished(file)
-    const redirect=html.match(/<meta http-equiv="refresh" content="0;url=misc\.html#([a-z-]+)">/)
+    const redirect=html.match(/<meta http-equiv="refresh" content="0;url=misc#([a-z-]+)">/)
     if(redirect){
       assert.match(file,/^misc-[2-5]\.html$/)
       for(const [page,personal] of [[html,read('misc.html')],[published,readPublished('misc.html')]]){
         assert(page.includes(redirect[0]))
-        assert(page.includes(`href="misc.html#${redirect[1]}"`))
+        assert(page.includes(`href="misc#${redirect[1]}"`))
         assert(personal.includes(`<figure id="${redirect[1]}">`))
       }
       continue
@@ -52,24 +52,30 @@ function build(){
     assert.equal(html.match(/<header class="titlebar">/g)?.length,1,file)
     const nav=html.match(/<nav\b[^>]*>([\s\S]*?)<\/nav>/)?.[1]
     assert.match(nav,/id="edit"/,file)
-    assert.match(nav,/<a href="teaching\.html"[^>]*><u>T<\/u>eaching<\/a>/,file)
-    assert.match(nav,/<a href="organizing\.html"[^>]*><u>O<\/u>rganizing<\/a>/,file)
+    assert.match(nav,/<a href="teaching"[^>]*><u>T<\/u>eaching<\/a>/,file)
+    assert.match(nav,/<a href="organizing"[^>]*><u>O<\/u>rganizing<\/a>/,file)
     assert.match(nav,/<a href="cv\.pdf"[^>]*><u>C<\/u>V<\/a>/,file)
     assert.doesNotMatch(nav,/id="help"|\{\{/i,file)
     assert.doesNotMatch(html,/id="(?:manual|hint|status)"|\{\{header\}\}/,file)
     const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1]
     assert.match(footer,/id="palette"[\s\S]*id="position"[\s\S]*id="scale"/,file)
     const active=html.match(/<body data-page="([^"]+)"/)[1]
+    if(active!=='pdf'){
+      const slug=file==='index.html'?'':encodeURIComponent(file.slice(0,-5))
+      assert(published.includes(`rel="canonical" href="https://micah-li.github.io/${slug}"`),file)
+    }
     assert.equal(html.includes('src="assets/mobius.js"'),active==='index',file)
     assert.equal(html.includes('class="mobius"'),active==='index',file)
-    assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map(m=>m[1]),active==='pdf'?[]:[active+'.html'],file)
+    assert.deepEqual([...nav.matchAll(/href="([^"]+)" aria-current="page"/g)].map(m=>m[1]),active==='pdf'?[]:[active==='index'?'./':active],file)
     assert.equal(html.includes('id="pdf-toolbar"'),active==='pdf',file)
     assert.equal(html.includes('src="assets/pdf-viewer.js"'),active==='pdf',file)
     for(const [root,page] of [['dist',html],['.',published]]){
       for(const [,href] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
         if(/^(#|\w+:)/.test(href)) continue
         const to=decodeURIComponent(href.split(/[?#]/)[0].replaceAll('&amp;','&'))
-        const target=root==='dist'?to:publishedPath(to)
+        assert(!to.endsWith('.html'),file+' links to a legacy URL: '+href)
+        const filename=to==='./'?'index.html':files.includes(to+'.html')?to+'.html':to
+        const target=root==='dist'?filename:publishedPath(filename)
         assert(!to.startsWith('/')&&existsSync(join(dir,root,target)),root+'/'+file+' has a missing or absolute link to '+href)
       }
     }
@@ -84,7 +90,7 @@ try {
   const about=read('index.html').match(/<main>([\s\S]*?)<\/main>/)[1]
   for(const section of ['Teaching','Organizing']){
     const id=section.toLowerCase()
-    assert(about.includes('href="'+id+'.html"'))
+    assert(about.includes('href="'+id+'"'))
     const page=read(id+'.html')
     assert(page.includes('data-page="'+id+'"'))
     assert(page.includes('<h1>'+section+'</h1>'))
@@ -92,7 +98,8 @@ try {
     assert.equal(page.includes('Student Topology &amp; Geometry Seminar'),id==='organizing')
   }
   assert.match(read('paint.html'), /data-page="paint"/)
-  assert.match(read('index.html'), /href="paint.html"/)
+  assert.match(read('index.html'), /href="paint"/)
+  assert.match(readPublished('index.html'),/href="blog">blog<\/a>/)
   const portrait=read('index.html').match(/<button [^>]*class="portrait"[^>]*>([\s\S]*?)<\/button>/)?.[1]
   assert.match(portrait,/<img src="micah-prof\.jpg"[^>]*>\s*<img src="micah-photo\.jpg"[^>]*aria-hidden="true"/)
   assert.doesNotMatch(portrait,/<img src="micah-prof\.jpg"[^>]*aria-hidden="true"/)
@@ -103,7 +110,7 @@ try {
   assert.deepEqual(Object.keys(groups),['Algebra','Analysis','Geometry','Topology','Daily Diary'])
   const postsDir=join(dir,'content/posts/math')
   const posts=existsSync(postsDir)?readdirSync(postsDir).filter(name=>!name.startsWith('.') && /\.md$/i.test(name)):[]
-  const postLinks=[...math.matchAll(/href="math-([^"]+)\.html"/g)]
+  const postLinks=[...math.matchAll(/href="math-([^"]+)"/g)]
   const published=posts.filter(name=>{
     const source=readFileSync(join(postsDir,name),'utf8')
     const front=source.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || ''
@@ -135,8 +142,8 @@ try {
   const captions=JSON.parse(readFileSync(join(gallery,'captions.json'),'utf8'))
   const personal=read('misc.html')
   const mathGallery=read('misc-6.html')
-  assert.match(personal,/<p class="pages"><strong aria-current="page">Personal<\/strong> <a href="misc-6.html">Math Objects<\/a><\/p>/)
-  assert.match(mathGallery,/<p class="pages"><a href="misc.html">Personal<\/a> <strong aria-current="page">Math Objects<\/strong><\/p>/)
+  assert.match(personal,/<p class="pages"><strong aria-current="page">Personal<\/strong> <a href="misc-6">Math Objects<\/a><\/p>/)
+  assert.match(mathGallery,/<p class="pages"><a href="misc">Personal<\/a> <strong aria-current="page">Math Objects<\/strong><\/p>/)
   const photos=[...personal.matchAll(/<img src="gallery\/([^"]+)"/g)].map(([,path])=>decodeURIComponent(path))
   assert.equal(new Set(photos).size,photos.length)
   assert(photos.every(path=>!path.startsWith('Math Objects/')))
@@ -144,7 +151,7 @@ try {
     if(!path.startsWith('Math Objects/')) assert(photos.includes(path),path)
   }
   for(const [i,anchor] of ['ben-barnes-concert','berlin','crochet-kirby','stanford'].entries()){
-    assert(read(`misc-${i+2}.html`).includes(`content="0;url=misc.html#${anchor}"`))
+    assert(read(`misc-${i+2}.html`).includes(`content="0;url=misc#${anchor}"`))
   }
   const objects=[...mathGallery.matchAll(/<figure><a href="([^"]+)"><img src="\1" alt="[^"]+"><\/a><figcaption>(.*?)<\/figcaption><\/figure>/g)]
   assert.deepEqual(objects.map(([,url])=>url.split('.').pop()),['gif','svg','png','jpg','png','png','png','png','png'])
@@ -169,7 +176,7 @@ try {
   writeFileSync(join(gallery,'captions.json'),JSON.stringify({'A & B/1 sample.svg':{alt:'First album photo'}}))
   build()
   assert.match(read('misc.html'),/<strong aria-current="page">A &amp; B<\/strong>/)
-  assert.match(read('misc.html'),/href="misc-2.html">Second album<\/a>/)
+  assert.match(read('misc.html'),/href="misc-2">Second album<\/a>/)
   assert.match(read('misc.html'),/src="gallery\/A%20%26%20B\/1%20sample.svg" alt="First album photo"/)
   assert.match(read('misc-2.html'),/src="gallery\/Second%20album\/1%20sample.svg" alt="1 sample"/)
   assert.doesNotMatch(read('misc-2.html'),/First album photo/)
@@ -201,9 +208,10 @@ $$x^2$$`)
   assert.match(read('math-test.html'),/<code>\$y\$<\/code>/)
   const diary=read('math-diary.html')
   const sections=mathSections(read('blog.html'))
-  assert.match(sections.Algebra,/href="math-diary.html">Limits &amp; sums<\/a>/)
-  assert.match(sections['Daily Diary'],/href="math-test.html"/)
-  assert.match(read('blog.html'),/<h2>Not math<\/h2><ul>[\s\S]*?href="other-test.html"/)
+  assert.match(sections.Algebra,/href="math-diary">Limits &amp; sums<\/a>/)
+  assert.match(sections['Daily Diary'],/href="math-test"/)
+  assert.match(read('blog.html'),/<h2>Not math<\/h2><ul>[\s\S]*?href="other-test"/)
+  assert.match(diary,/href="blog">Back to Blog<\/a>/)
   assert.match(diary,/<h1>Limits &amp; sums<\/h1>/)
   assert.match(diary,/<time datetime="2026-07-14">July 14, 2026<\/time>/)
   assert.match(diary,/<meta name="description" content="A short note.">/)
@@ -220,7 +228,7 @@ $$x^2$$`)
   rmSync(join(gallery,'10 sample.svg'))
   writeFileSync(join(postsDir,'diary.md'),'---\ndraft: true\n---\n# Hidden diary entry')
   build()
-  assert.doesNotMatch(read('blog.html'),/math-diary\.html|Hidden diary entry/)
+  assert.doesNotMatch(read('blog.html'),/math-diary|Hidden diary entry/)
   assert(!existsSync(join(dir,'dist/math-diary.html')))
   assert(!existsSync(join(dir,'pages/math-diary.html')))
   assert(!existsSync(join(dir,'pages/misc-2.html')))

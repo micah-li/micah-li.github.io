@@ -9,24 +9,38 @@ import {fileURLToPath} from 'node:url'
 const src=fileURLToPath(new URL('.', import.meta.url))
 const dir=mkdtempSync(join(tmpdir(),'paint-test-'))
 const read=name=>readFileSync(join(dir,'dist',name),'utf8')
+const htmlFiles=folder=>readdirSync(folder).filter(f=>f.endsWith('.html')).sort()
+const publishedPath=file=>file.endsWith('.html') && file!=='index.html' ? 'pages/'+file : file
+function readPublished(file){
+  const source=readFileSync(join(dir,publishedPath(file)),'utf8')
+  if(file==='index.html') return source
+  const page=source.match(/^---\npermalink: "([^"]+)"\n---\n\{% raw %\}([\s\S]*)\{% endraw %\}\n$/)
+  assert(page,'Missing GitHub Pages permalink or Liquid protection in '+file)
+  assert.equal(decodeURIComponent(page[1]),'/'+file)
+  return page[2]+'\n'
+}
 function mathSections(html) {
   const groups=html.matchAll(/<details open><summary><h3>([^<]+)<\/h3><\/summary><ul>([\s\S]*?)<\/ul><\/details>/g)
   return Object.fromEntries([...groups].map(m=>[m[1],m[2]]))
 }
 function build(){
   execFileSync(process.execPath,['build.mjs'],{cwd:dir,stdio:'inherit'})
-  assert(existsSync(join(dir,'.nojekyll')))
-  assert.match(readFileSync(join(dir,'index.html'),'utf8'),/<body data-page="index">/)
-  for(const file of readdirSync(join(dir,'dist')).filter(f=>f.endsWith('.html'))){
+  assert(!existsSync(join(dir,'.nojekyll')))
+  assert(existsSync(join(dir,'dist/.nojekyll')))
+  assert.deepEqual(htmlFiles(dir),['index.html'])
+  const files=htmlFiles(join(dir,'dist'))
+  assert.deepEqual(htmlFiles(join(dir,'pages')),files.filter(f=>f!=='index.html'))
+  assert.match(readPublished('index.html'),/<body data-page="index">/)
+  for(const file of files){
     const html=read(file)
-    const published=readFileSync(join(dir,file),'utf8')
+    const published=readPublished(file)
     const redirect=html.match(/<meta http-equiv="refresh" content="0;url=misc\.html#([a-z-]+)">/)
     if(redirect){
       assert.match(file,/^misc-[2-5]\.html$/)
-      for(const [root,page] of [['dist',html],['.',published]]){
+      for(const [page,personal] of [[html,read('misc.html')],[published,readPublished('misc.html')]]){
         assert(page.includes(redirect[0]))
         assert(page.includes(`href="misc.html#${redirect[1]}"`))
-        assert(readFileSync(join(dir,root,'misc.html'),'utf8').includes(`<figure id="${redirect[1]}">`))
+        assert(personal.includes(`<figure id="${redirect[1]}">`))
       }
       continue
     }
@@ -55,13 +69,15 @@ function build(){
       for(const [,href] of page.matchAll(/(?:href|src)="([^"]+)"/g)){
         if(/^(#|\w+:)/.test(href)) continue
         const to=decodeURIComponent(href.split(/[?#]/)[0].replaceAll('&amp;','&'))
-        assert(!to.startsWith('/')&&existsSync(join(dir,root,to)),root+'/'+file+' has a missing or absolute link to '+href)
+        const target=root==='dist'?to:publishedPath(to)
+        assert(!to.startsWith('/')&&existsSync(join(dir,root,target)),root+'/'+file+' has a missing or absolute link to '+href)
       }
     }
   }
 }
 try {
-  for(const file of ['build.mjs','layout.html','header.html','pdf-toolbar.html','assets','content','vendor']) cpSync(join(src,file),join(dir,file),{recursive:true})
+  for(const file of ['build.mjs','templates','assets','content','vendor']) cpSync(join(src,file),join(dir,file),{recursive:true})
+  assert(!existsSync(join(src,'.nojekyll')),'The root .nojekyll file disables page permalinks')
   for(const script of ['assets/paint.js','assets/interface.js','assets/mobius.js','assets/pdf-viewer.js']) execFileSync(process.execPath,['--check',script],{cwd:dir})
   build()
   assert(readFileSync(join(dir,'dist/cv.pdf')).equals(readFileSync(join(src,'content/cv.pdf'))))
@@ -106,7 +122,7 @@ try {
   assert.equal(blog.match(/\(PDF\)/g)?.length ?? 0,listed.length)
   for(const name of pdfs) assert(existsSync(join(dir,'dist/pdfs',name)))
   for(const root of ['dist','.']){
-    const from=file=>readFileSync(join(dir,root,file),'utf8')
+    const from=root==='dist'?read:readPublished
     const pdfLinks=html=>[...html.matchAll(/href="([^"]+\.pdf)"/gi)].map(m=>m[1])
     const sources=new Set(['index.html','research.html','teaching.html','organizing.html','blog.html'].flatMap(name=>pdfLinks(from(name))))
     const viewer=from('pdf.html')
@@ -206,8 +222,8 @@ $$x^2$$`)
   build()
   assert.doesNotMatch(read('blog.html'),/math-diary\.html|Hidden diary entry/)
   assert(!existsSync(join(dir,'dist/math-diary.html')))
-  assert(!existsSync(join(dir,'math-diary.html')))
-  assert(!existsSync(join(dir,'misc-2.html')))
+  assert(!existsSync(join(dir,'pages/math-diary.html')))
+  assert(!existsSync(join(dir,'pages/misc-2.html')))
   assert.doesNotMatch(read('misc.html'),/<figcaption>/)
   console.log('Build, links, CV, Mathematics PDFs, Markdown, math rendering and gallery tests passed.')
 }finally {

@@ -2,6 +2,13 @@
 (() => {
   const $ = selector => document.querySelector(selector)
   const app = $('#window'), desktop = $('#desktop'), viewport = $('#viewport'), paper = $('#paper')
+  // On disk only, the repository homepage's sibling pages live in the portable build.
+  if (location.protocol==='file:' && $('a[href="content/cv.pdf"]')) {
+    for (const link of document.links) {
+      const path=link.getAttribute('href')
+      if (/^[^/:]+\.html$/.test(path)) link.href='dist/'+path
+    }
+  }
   // Keep normal PDF URLs for downloads, modified clicks, file previews and no-JS browsers.
   if (location.protocol==='https:' || location.protocol==='http:') {
     document.addEventListener('click',e=>{

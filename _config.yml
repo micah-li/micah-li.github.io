@@ -1,0 +1,15 @@
+# GitHub Pages reads the permalinks in pages/ and serves the existing URLs.
+theme: null
+exclude:
+  - templates
+  - content/*.html
+  - content/posts
+  - content/gallery/captions.json
+  - content/pdfs/titles.json
+  - vendor
+  - dist
+  - build.mjs
+  - test.mjs
+  - README.md
+  - AGENTS.md
+  - assets/pdfjs/README.md

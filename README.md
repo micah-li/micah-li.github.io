@@ -1,17 +1,17 @@
 # Micah’s Homepage
 
-A static site inside a working Windows-style Paint window. Open **index.html** to preview the same homepage served at [micah-li.github.io](https://micah-li.github.io/).
+A static site inside a working Windows-style Paint window. Run `node build.mjs`, then open **dist/index.html** to preview [micah-li.github.io](https://micah-li.github.io/).
 
 ## Edit the site
 
-Edit the About page in `content/about.html`. Run `node build.mjs` from the project folder to update the generated HTML at the repository root and rebuild the portable copy in `dist/`.
+Edit the About page in `content/about.html`. Run `node build.mjs` from the project folder to rebuild `index.html`, the remaining pages in `pages/`, and the portable copy in `dist/`. The build overwrites these files.
 
 | What you want to change | Where to edit |
 | --- | --- |
-| Shared header | Edit the Paint title bar and Edit menu in `header.html`. The build inserts it at `{{header}}` in `layout.html` on every page. |
+| Shared header | Edit the Paint title bar and Edit menu in `templates/header.html`. The build inserts it at `{{header}}` in `templates/layout.html` on every page. |
 | Navigation links and browser tab title | Edit `pages` and `site` in `build.mjs`. The build fills in `{{nav}}` and marks the current page. |
-| CV | Replace `content/cv.pdf`. The CV link in `header.html` opens it in the Paint PDF viewer when the site is served over HTTP or HTTPS. |
-| Taskbar text | `layout.html` |
+| CV | Replace `content/cv.pdf`. The CV link in `templates/header.html` opens it in the Paint PDF viewer when the site is served over HTTP or HTTPS. |
+| Taskbar text | `templates/layout.html` |
 | Introduction, links and image description | `content/about.html` |
 | Rotating Möbius strip | `assets/mobius.js` sets the geometry, pixel-art crab, colors and lap time. Click the strip to pause or resume. It starts paused when reduced motion is enabled. |
 | Profile picture | The drawing in `content/micah-prof.jpg` appears first. Click or tap it to flip to `content/micah-photo.jpg`, then click again to flip back. Both images use the same square frame. Adjust the photo's `object-position` in `assets/styles.css` to change the crop. |
@@ -22,8 +22,8 @@ Edit the About page in `content/about.html`. Run `node build.mjs` from the proje
 | Other posts | Add a Markdown file to `content/posts/other/`. |
 | Mathematics PDFs | Add files to `content/pdfs/`. Set `title` and `section` in `content/pdfs/titles.json` using the exact filename as the key. PDFs without metadata appear in Geometry. Set `"blog": false` to keep a PDF available at its URL while omitting it from the blog. |
 | Gallery | Add personal photos to `content/gallery/Personal/` and math images to `content/gallery/Math Objects/`. The build reads JPG, PNG, WebP, AVIF, GIF and SVG images in filename order. |
-| Drawing tools, window and styling | `assets/paint.js`, `assets/interface.js`, `layout.html` and `assets/styles.css` |
-| PDF viewer | `pdf-toolbar.html`, `assets/pdf-viewer.js`, `assets/pdf-viewer.css` and the shared Paint tools in `assets/paint.js`. The build generates `pdf.html`. |
+| Drawing tools, window and styling | `assets/paint.js`, `assets/interface.js`, `templates/layout.html` and `assets/styles.css` |
+| PDF viewer | `templates/pdf-toolbar.html`, `assets/pdf-viewer.js`, `assets/pdf-viewer.css` and the shared Paint tools in `assets/paint.js`. The build generates `pages/pdf.html`. |
 
 ### Add a post
 
@@ -69,7 +69,7 @@ The five older photo folders feed into one continuous Personal gallery. Keep the
 1. Run `node build.mjs` with Node.js 22 or newer. There is no install step. Run `node test.mjs` to check the site and links in both builds.
 2. To preview the whole site, including the PDF viewer, run `python3 -m http.server 8128 --bind 127.0.0.1 --directory dist` and visit [localhost](http://127.0.0.1:8128/). When opening HTML files directly from disk, PDF links use the browser’s regular PDF viewer.
 3. In GitHub Desktop, commit the source changes and the regenerated pages together, then push to `main`. Keep unpublished drafts out of Git. Files committed to this public repository can be read even if the blog omits them.
-4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `.nojekyll` at the root. The Actions check verifies the committed pages match a fresh build. The portable `dist/` copy stays local.
+4. GitHub Pages uses **Deploy from a branch → main → / (root)**. Keep `index.html` at the root. GitHub's built-in Jekyll build reads the [permalinks](https://jekyllrb.com/docs/permalinks/) in `pages/` so, for example, `pages/blog.html` appears at `/blog.html`. The [branch build](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site#static-site-generators) needs Jekyll enabled. Keep `.nojekyll` only in the local `dist/` copy. The Actions check verifies that committed pages match a fresh build.
 
 ## Read and mark up a PDF
 
